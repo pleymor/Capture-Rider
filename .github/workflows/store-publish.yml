@@ -37,7 +37,7 @@ jobs:
           STORE_APP_ID: ${{ vars.STORE_APP_ID }}
         run: |
           if ! [[ "$STORE_APP_ID" =~ ^9[A-Z0-9]{11}$ ]]; then
-            echo "::error::Repository variable STORE_APP_ID is missing or invalid ('$STORE_APP_ID'). Set it to the Smart PrtScr Store ID (Partner Center > Apps and games > Smart PrtScr > Product management > Product identity), under Settings > Secrets and variables > Actions > Variables."
+            echo "::error::Repository variable STORE_APP_ID is missing or invalid ('$STORE_APP_ID'). Set it to the Capture Rider Store ID (Partner Center > Apps and games > Capture Rider > Product management > Product identity), under Settings > Secrets and variables > Actions > Variables."
             exit 1
           fi
 
@@ -67,7 +67,7 @@ jobs:
         run: |
           gh release download "${{ steps.version.outputs.tag }}" \
             --repo "${{ github.repository }}" \
-            --pattern "smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix" \
+            --pattern "capture-rider-${{ steps.version.outputs.version }}-win-x64.msix" \
             --dir .
 
       - name: Install Microsoft Store Developer CLI
@@ -88,4 +88,4 @@ jobs:
           STORE_APP_ID: ${{ vars.STORE_APP_ID }}
           STORE_SELLER_ID: ${{ vars.STORE_SELLER_ID }}
         run: |
-          .\publish-store.ps1 -MsixPath "smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix"
+          .\publish-store.ps1 -MsixPath "capture-rider-${{ steps.version.outputs.version }}-win-x64.msix"

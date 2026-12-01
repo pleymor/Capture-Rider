@@ -2,7 +2,7 @@
 #
 # Used by the GitHub workflows (bump.yml, store-publish.yml) after the GitHub release,
 # and usable by hand as a fallback:
-#   .\publish-store.ps1 -MsixPath .\msix-output\SmartPrtScr_2.0.4.0_x64.msix
+#   .\publish-store.ps1 -MsixPath .\msix-output\CaptureRider_2.0.4.0_x64.msix
 #   .\publish-store.ps1 -MsixPath <file> -DryRun
 #
 # Store ID: -AppId, else the STORE_APP_ID environment variable (the workflows pass the
@@ -16,7 +16,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$MsixPath,
-    # Store ID of Smart PrtScr (Partner Center > Apps and games > Smart PrtScr >
+    # Store ID of Capture Rider (Partner Center > Apps and games > Capture Rider >
     # Product management > Product identity > Store ID)
     [string]$AppId = $env:STORE_APP_ID,
     # Partner Center seller ID (Account settings > Legal info > Developer tab). Defaults to
@@ -34,7 +34,7 @@ if (-not (Test-Path $MsixPath)) {
 $MsixPath = (Resolve-Path $MsixPath).Path
 
 if (-not $AppId) {
-    Write-Error "Store ID missing: pass -AppId or set STORE_APP_ID (repository variable STORE_APP_ID in CI). Find it in Partner Center > Apps and games > Smart PrtScr > Product identity."
+    Write-Error "Store ID missing: pass -AppId or set STORE_APP_ID (repository variable STORE_APP_ID in CI). Find it in Partner Center > Apps and games > Capture Rider > Product identity."
     exit 1
 }
 if ($AppId -notmatch '^9[A-Z0-9]{11}$') {
