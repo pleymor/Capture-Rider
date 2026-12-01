@@ -1,0 +1,91 @@
+name: Publish to Microsoft Store
+
+# Submits the MSIX attached to a GitHub release. Runs on its own when a release is
+# published by a person (or a PAT); run it by hand with a tag to retry a submission
+# that failed in Bump & Release.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v2.0.4)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-publish
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  publish:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Store configuration
+        shell: bash
+        env:
+          STORE_APP_ID: ${{ vars.STORE_APP_ID }}
+        run: |
+          if ! [[ "$STORE_APP_ID" =~ ^9[A-Z0-9]{11}$ ]]; then
+            echo "::error::Repository variable STORE_APP_ID is missing or invalid ('$STORE_APP_ID'). Set it to the Smart PrtScr Store ID (Partner Center > Apps and games > Smart PrtScr > Product management > Product identity), under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
+
+      - name: Determine version
+        id: version
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="$RELEASE_TAG"
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag '$TAG' is not vX.Y.Z" >&2
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Download MSIX from release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "${{ steps.version.outputs.tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern "smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix" \
+            --dir .
+
+      - name: Install Microsoft Store Developer CLI
+        shell: pwsh
+        run: |
+          $release = Invoke-RestMethod "https://api.github.com/repos/microsoft/msstore-cli/releases/latest"
+          $asset = $release.assets | Where-Object { $_.name -match "win-x64\.zip$" } | Select-Object -First 1
+          Invoke-WebRequest $asset.browser_download_url -OutFile msstore.zip
+          Expand-Archive msstore.zip -DestinationPath "$env:LOCALAPPDATA\msstore-cli"
+          echo "$env:LOCALAPPDATA\msstore-cli" >> $env:GITHUB_PATH
+
+      - name: Submit to Microsoft Store
+        shell: pwsh
+        env:
+          MICROSOFT_STORE_TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
+          MICROSOFT_STORE_CLIENT_ID: ${{ secrets.MICROSOFT_STORE_CLIENT_ID }}
+          MICROSOFT_STORE_CLIENT_SECRET: ${{ secrets.MICROSOFT_STORE_CLIENT_SECRET }}
+          STORE_APP_ID: ${{ vars.STORE_APP_ID }}
+          STORE_SELLER_ID: ${{ vars.STORE_SELLER_ID }}
+        run: |
+          .\publish-store.ps1 -MsixPath "smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix"

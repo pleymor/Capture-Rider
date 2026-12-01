@@ -1,0 +1,138 @@
+name: Bump & Release
+
+# One-click release: computes the next version, builds portable exe + NSIS setup + MSIX
+# on Windows, pushes the tag, creates the GitHub release, then submits the MSIX to the
+# Microsoft Store. Everything runs in this single job because a tag or release created
+# with GITHUB_TOKEN does not trigger release.yml or store-publish.yml.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check Store configuration
+        shell: bash
+        env:
+          STORE_APP_ID: ${{ vars.STORE_APP_ID }}
+        run: |
+          if ! [[ "$STORE_APP_ID" =~ ^9[A-Z0-9]{11}$ ]]; then
+            echo "::error::Repository variable STORE_APP_ID is missing or invalid ('$STORE_APP_ID'). Set it to the Smart PrtScr Store ID (Partner Center > Apps and games > Smart PrtScr > Product management > Product identity), under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
+
+      - name: Compute next version
+        id: version
+        shell: bash
+        run: scripts/release/next-version.sh "${{ inputs.bump }}"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Update version in tauri.conf.json
+        shell: bash
+        run: scripts/release/set-version.sh "${{ steps.version.outputs.version }}"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Tauri app
+        run: npm run tauri build -- --bundles nsis
+
+      - name: Build MSIX package
+        shell: pwsh
+        run: |
+          .\build-msix.ps1 -SkipBuild -Version "${{ steps.version.outputs.version }}"
+
+      - name: Stage artifacts
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          cp "src-tauri/target/release/smart-prtscr.exe" \
+             "smart-prtscr-portable-${VERSION}-win-x64.exe"
+          cp "src-tauri/target/release/bundle/nsis/Smart PrtScr_${VERSION}_x64-setup.exe" \
+             "smart-prtscr-${VERSION}-win-x64-setup.exe"
+          cp "msix-output/SmartPrtScr_${VERSION}.0_x64.msix" \
+             "smart-prtscr-${VERSION}-win-x64.msix"
+
+      - name: Push tag
+        shell: bash
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag ${{ steps.version.outputs.tag }}
+          git push origin ${{ steps.version.outputs.tag }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            smart-prtscr-portable-${{ steps.version.outputs.version }}-win-x64.exe
+            smart-prtscr-${{ steps.version.outputs.version }}-win-x64-setup.exe
+            smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Microsoft Store Developer CLI
+        shell: pwsh
+        run: |
+          $release = Invoke-RestMethod "https://api.github.com/repos/microsoft/msstore-cli/releases/latest"
+          $asset = $release.assets | Where-Object { $_.name -match "win-x64\.zip$" } | Select-Object -First 1
+          Invoke-WebRequest $asset.browser_download_url -OutFile msstore.zip
+          Expand-Archive msstore.zip -DestinationPath "$env:LOCALAPPDATA\msstore-cli"
+          echo "$env:LOCALAPPDATA\msstore-cli" >> $env:GITHUB_PATH
+
+      # Non-blocking, as in PDF Rider: the GitHub release is already out; a failed
+      # submission is retried with the "Publish to Microsoft Store" workflow.
+      - name: Submit to Microsoft Store
+        continue-on-error: true
+        shell: pwsh
+        env:
+          MICROSOFT_STORE_TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
+          MICROSOFT_STORE_CLIENT_ID: ${{ secrets.MICROSOFT_STORE_CLIENT_ID }}
+          MICROSOFT_STORE_CLIENT_SECRET: ${{ secrets.MICROSOFT_STORE_CLIENT_SECRET }}
+          STORE_APP_ID: ${{ vars.STORE_APP_ID }}
+          STORE_SELLER_ID: ${{ vars.STORE_SELLER_ID }}
+        run: |
+          .\publish-store.ps1 -MsixPath "smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix"
