@@ -66,5 +66,21 @@ test('the extent covers the zone plus its banner, or the zone alone', () => {
 test('the nine text colours match the saved image', () => {
   assert.deepEqual(Object.keys(P.COLOURS), ['white', 'black', 'gray', 'red', 'green', 'blue', 'yellow', 'cyan', 'magenta']);
   assert.equal(P.COLOURS.gray.hex, '#808080');
-  assert.equal(P.COLOURS.white.name, 'Blanc');
+  assert.equal(P.COLOURS.white.key, 'colour.white');
+});
+
+test('the preview follows the date format of the interface language', () => {
+  assert.equal(P.formatTimestamp(new Date(2026, 11, 1, 9, 4, 3), '%d.%m.%Y %H:%M:%S'), '01.12.2026 09:04:03');
+  assert.equal(P.formatTimestamp(new Date(2026, 11, 1, 21, 4, 3), '%m/%d/%Y %I:%M:%S %p'), '12/01/2026 09:04:03 PM');
+});
+
+test('the preview text is drawn left to right even in a right-to-left interface', () => {
+  const calls = {};
+  const ctx = new Proxy({ measureText: () => ({ width: 100 }) }, {
+    get: (o, k) => (k in o ? o[k] : () => {}),
+    set: (o, k, v) => { calls[k] = v; return true; },
+  });
+  P.draw(ctx, zone, base, 1, new Date(2026, 11, 1, 9, 4, 3), '%d/%m/%Y %H:%M:%S');
+  assert.equal(calls.direction, 'ltr');
+  assert.equal(calls.textAlign, 'left');
 });

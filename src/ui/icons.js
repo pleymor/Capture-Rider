@@ -49,6 +49,7 @@
     success: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="m4.8 8.2 2.2 2.1 4.2-4.4" stroke="var(--on-status, #fff)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
     error: '<circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M8 4.5v4.2" stroke="var(--on-status, #fff)" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.3" r="1" fill="var(--on-status, #fff)"/>',
     open: '<rect x="1.8" y="2.5" width="12.4" height="11" rx="1.6" stroke="currentColor" stroke-width="1.3"/>' + st('M5.5 8h5M8.5 6l2 2-2 2'),
+    language: '<circle cx="8" cy="8" r="6.3" stroke="currentColor" stroke-width="1.3"/>' + st('M1.9 8h12.2M8 1.7c-1.9 1.8-2.8 3.9-2.8 6.3s.9 4.5 2.8 6.3M8 1.7c1.9 1.8 2.8 3.9 2.8 6.3s-.9 4.5-2.8 6.3', 1.2),
     crosshair: st('M8 1.5v4M8 10.5v4M1.5 8h4M10.5 8h4') + '<circle cx="8" cy="8" r="1" fill="currentColor"/>',
   };
 

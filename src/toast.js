@@ -8,6 +8,10 @@
   const $ = (id) => document.getElementById(id);
 
   Icons.hydrate(document);
+  I18n.apply(document);
+  const retitle = () => { document.title = 'Capture Rider · ' + I18n.t('toast.title'); };
+  retitle();
+  let current = null;
 
   const box = $('toast');
   let timer = null;
@@ -50,7 +54,8 @@
   }
 
   function render(info) {
-    const c = ToastContent.toastContent(info);
+    current = info;
+    const c = ToastContent.toastContent(info, I18n);
     box.hidden = false;
     box.classList.toggle('err', c.error);
     // Re-attach the role so the change is announced.
@@ -95,5 +100,7 @@
   // The stored theme setting (the cached copy may be missing or stale).
   invoke('get_theme').then((t) => { if (t) Theme.set(t); }).catch(() => {});
   listen('toast-update', (e) => render(e.payload));
+  // A language change while the toast is up: redraw it in the new language.
+  I18n.onChange(() => { retitle(); if (current) render(current); });
   invoke('get_toast').then((info) => { if (info) render(info); else close(); });
 })();

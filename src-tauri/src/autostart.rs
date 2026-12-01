@@ -21,6 +21,10 @@ pub const RUN_VALUE_NAME: &str = "smart-prtscr";
 /// Argument passed when launched at logon.
 pub const STARTUP_ARG: &str = "--autostart";
 
+/// Errors the user can act on, as message keys (src/i18n/locales).
+pub const ERR_DISABLED_BY_USER: &str = "autostart.disabledByUser";
+pub const ERR_DISABLED_BY_POLICY: &str = "autostart.disabledByPolicy";
+
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Backend {
     /// MSIX package: `Windows.ApplicationModel.StartupTask`.
@@ -156,16 +160,11 @@ mod imp {
             }
         })?;
         if enabled && state == StartupTaskState::DisabledByUser {
-            return Err(
-                "Le démarrage automatique a été désactivé dans le Gestionnaire des tâches \
-                        (onglet Démarrage) : réactivez-le à cet endroit."
-                    .to_string(),
-            );
+            // Message keys, translated by the caller (i18n::localize_error).
+            return Err(ERR_DISABLED_BY_USER.to_string());
         }
         if enabled && state == StartupTaskState::DisabledByPolicy {
-            return Err(
-                "Le démarrage automatique est bloqué par une stratégie système.".to_string(),
-            );
+            return Err(ERR_DISABLED_BY_POLICY.to_string());
         }
         Ok(task_enabled(state))
     }

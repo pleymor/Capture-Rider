@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <title>Capture Rider · Capture</title>
   <script src="ui/theme.js"></script>
+  <script src="ui/i18n.js"></script>
   <link rel="stylesheet" href="styles/app.css">
 </head>
 <body class="overlay-page">
@@ -12,45 +13,45 @@
 
   <!-- Before a zone is drawn -->
   <div class="hintbar float" id="hintbar" role="status">
-    <span class="lead"><span data-icon="capture"></span>Tracez une zone</span>
-    <span><span data-icon="mouse"></span>Clic : écran entier</span>
-    <span><span class="kbd">Échap</span>annuler</span>
+    <span class="lead"><span data-icon="capture"></span><span data-i18n="overlay.hint.draw">Tracez une zone</span></span>
+    <span><span data-icon="mouse"></span><span data-i18n="overlay.hint.click">Clic : écran entier</span></span>
+    <span><span class="kbd" data-i18n="key.esc">Échap</span><span data-i18n="overlay.hint.cancel">annuler</span></span>
   </div>
 
   <!-- Once a zone is chosen -->
-  <div class="sizebadge float" id="sizebadge" hidden aria-hidden="true"></div>
-  <div class="actionbar float" id="actionbar" role="group" aria-label="Actions de la capture" hidden>
-    <button type="button" class="b icon" id="btnTimestamp" aria-pressed="true" aria-label="Horodatage" title="Horodatage : activé" data-icon="clock"></button>
-    <button type="button" class="b icon" id="btnOptions" aria-pressed="false" aria-expanded="false" aria-controls="sheet" aria-label="Options de la capture" title="Options de la capture" data-icon="sliders"></button>
+  <div class="sizebadge float" id="sizebadge" dir="ltr" hidden aria-hidden="true"></div>
+  <div class="actionbar float" id="actionbar" role="group" aria-label="Actions de la capture" data-i18n-aria="overlay.actions" hidden>
+    <button type="button" class="b icon" id="btnTimestamp" aria-pressed="true" aria-label="Horodatage" data-i18n-aria="page.timestamp" title="Horodatage : activé" data-icon="clock"></button>
+    <button type="button" class="b icon" id="btnOptions" aria-pressed="false" aria-expanded="false" aria-controls="sheet" aria-label="Options de la capture" title="Options de la capture" data-i18n-aria="overlay.options" data-i18n-title="overlay.options" data-icon="sliders"></button>
     <span class="vs" role="presentation"></span>
-    <button type="button" class="b ghost" id="btnCancel" aria-keyshortcuts="Escape">Annuler <span class="k" aria-hidden="true">Échap</span></button>
-    <button type="button" class="b" id="btnCopy" aria-keyshortcuts="Control+C"><span data-icon="copy"></span>Copier <span class="k" aria-hidden="true">Ctrl+C</span></button>
-    <button type="button" class="b main" id="btnSave" aria-keyshortcuts="Enter"><span data-icon="save"></span>Enregistrer <span class="k" aria-hidden="true">Entrée</span></button>
+    <button type="button" class="b ghost" id="btnCancel" aria-keyshortcuts="Escape"><span data-i18n="action.cancel">Annuler</span> <span class="k" aria-hidden="true" data-i18n="key.esc">Échap</span></button>
+    <button type="button" class="b" id="btnCopy" aria-keyshortcuts="Control+C"><span data-icon="copy"></span><span data-i18n="action.copy">Copier</span> <span class="k" aria-hidden="true" dir="ltr" id="copyKeys">Ctrl+C</span></button>
+    <button type="button" class="b main" id="btnSave" aria-keyshortcuts="Enter"><span data-icon="save"></span><span data-i18n="action.save">Enregistrer</span> <span class="k" aria-hidden="true" data-i18n="key.enter">Entrée</span></button>
   </div>
   <div class="ov-error float" id="overlayError" role="alert" hidden><span data-icon="error"></span><span id="overlayErrorText"></span></div>
 
   <!-- Options de la capture: docked to the screen edge away from the zone -->
   <aside class="sheet float" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-describedby="sheetLede" hidden>
-    <header><h2 id="sheetTitle">Options de la capture</h2><button type="button" class="ib" id="btnCloseSheet" aria-label="Fermer les options" title="Fermer" data-icon="close"></button></header>
-    <p class="lede" id="sheetLede">Pour cette capture. La zone reste modifiable à côté.</p>
+    <header><h2 id="sheetTitle" data-i18n="overlay.options">Options de la capture</h2><button type="button" class="ib" id="btnCloseSheet" aria-label="Fermer les options" title="Fermer" data-i18n-aria="overlay.options.close" data-i18n-title="action.close" data-icon="close"></button></header>
+    <p class="lede" id="sheetLede" data-i18n="overlay.options.lede">Pour cette capture. La zone reste modifiable à côté.</p>
     <div class="body">
-      <label class="lbl" for="filename">Nom</label>
+      <label class="lbl" for="filename" data-i18n="overlay.name">Nom</label>
       <div style="display:flex;gap:8px">
-        <span class="field" style="flex:1"><input type="text" id="filename" spellcheck="false" autocomplete="off" aria-describedby="filenameHint"></span>
-        <div class="seg" role="radiogroup" id="imageFormat" aria-label="Format">
+        <span class="field" style="flex:1"><input type="text" id="filename" dir="auto" spellcheck="false" autocomplete="off" aria-describedby="filenameHint"></span>
+        <div class="seg" role="radiogroup" id="imageFormat" aria-label="Format" data-i18n-aria="saving.format" dir="ltr">
           <button type="button" role="radio" aria-checked="false" data-value="png">.png</button><button type="button" role="radio" aria-checked="false" data-value="jpg">.jpg</button>
         </div>
       </div>
-      <span class="sr-only" id="filenameHint">Laissez vide pour utiliser la date et l'heure</span>
-      <span class="lbl" id="l-folder">Dossier</span>
-      <div class="field"><span data-icon="folder"></span><span class="path" id="destinationPath" aria-labelledby="l-folder">Chargement…</span><button type="button" class="btn xs" id="btnChangeFolder" aria-describedby="l-folder">Changer…</button></div>
+      <span class="sr-only" id="filenameHint" data-i18n="overlay.name.hint">Laissez vide pour utiliser la date et l'heure</span>
+      <span class="lbl" id="l-folder" data-i18n="saving.folder">Dossier</span>
+      <div class="field"><span data-icon="folder"></span><span class="path" id="destinationPath" dir="auto" aria-labelledby="l-folder" data-i18n="common.loading">Chargement…</span><button type="button" class="btn xs" id="btnChangeFolder" aria-describedby="l-folder" data-i18n="action.change">Changer…</button></div>
       <div class="sec">
-        <div class="head"><span data-icon="clock"></span><label for="timestampEnabled" id="l-ts">Horodatage</label>
+        <div class="head"><span data-icon="clock"></span><label for="timestampEnabled" id="l-ts" data-i18n="page.timestamp">Horodatage</label>
           <button type="button" class="toggle" role="switch" aria-checked="true" id="timestampEnabled" aria-labelledby="l-ts"></button></div>
         <div class="ctl-grid" id="timestampForm"></div>
       </div>
     </div>
-    <footer>Enregistrer avec <span class="kbd">Entrée</span> ou la barre d'actions</footer>
+    <footer data-i18n="overlay.options.footer">Enregistrer avec <span class="kbd" data-i18n-slot="enter" data-i18n="key.enter">Entrée</span> ou la barre d'actions</footer>
   </aside>
 
   <script src="ui/icons.js"></script>

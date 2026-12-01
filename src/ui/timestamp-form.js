@@ -15,38 +15,41 @@
     textAlign: 'center', position: 'bottom', bold: false, italic: false, underline: false,
   };
 
-  const radio = (value, label, opts = {}) =>
-    `<button type="button" role="radio" aria-checked="false" data-value="${value}"${opts.aria ? ` aria-label="${opts.aria}" title="${opts.aria}"` : ''}>${opts.icon ? '' : label}</button>`;
+  // Labels carry data-i18n* attributes: I18n.apply() writes the text, now
+  // and again when the language changes.
+  const radio = (value, key, opts = {}) =>
+    `<button type="button" role="radio" aria-checked="false" data-value="${value}"${opts.aria ? ` data-i18n-aria="${key}" data-i18n-title="${key}"` : ` data-i18n="${key}"`}${opts.icon ? ` data-icon="${opts.icon}"` : ''}></button>`;
 
   // Markup for the grid. `compact` (sheet) puts size and style on one row.
   function markup(compact, ids) {
     const types = compact
-      ? [['banner-dark', 'Sombre'], ['banner-light', 'Clair'], ['overlay', "Sur l'image"]]
-      : [['banner-dark', 'Bandeau sombre'], ['banner-light', 'Bandeau clair'], ['overlay', "Sur l'image"]];
-    const lbl = (id, text) => `<span class="lbl" id="${ids}-${id}">${text}</span>`;
-    const typeSeg = `<div class="seg full" role="radiogroup" data-field="type" aria-labelledby="${ids}-type">${types.map(([v, l]) => radio(v, l)).join('')}</div>`;
-    const posSeg = `<div class="row"><div class="seg" role="radiogroup" data-field="position" aria-labelledby="${ids}-position">${radio('top', 'Haut')}${radio('bottom', 'Bas')}</div></div>`;
-    const alignSeg = `<div class="row"><div class="seg icons" role="radiogroup" data-field="textAlign" aria-labelledby="${ids}-align">`
-      + `<button type="button" role="radio" aria-checked="false" data-value="left" aria-label="Gauche" title="Gauche" data-icon="align_l"></button>`
-      + `<button type="button" role="radio" aria-checked="false" data-value="center" aria-label="Centre" title="Centre" data-icon="align_c"></button>`
-      + `<button type="button" role="radio" aria-checked="false" data-value="right" aria-label="Droite" title="Droite" data-icon="align_r"></button></div></div>`;
+      ? [['banner-dark', 'ts.type.dark'], ['banner-light', 'ts.type.light'], ['overlay', 'ts.type.overlay']]
+      : [['banner-dark', 'ts.type.bannerDark'], ['banner-light', 'ts.type.bannerLight'], ['overlay', 'ts.type.overlay']];
+    const lbl = (id, key) => `<span class="lbl" id="${ids}-${id}" data-i18n="${key}"></span>`;
+    const typeSeg = `<div class="seg full" role="radiogroup" data-field="type" aria-labelledby="${ids}-type">${types.map(([v, k]) => radio(v, k)).join('')}</div>`;
+    const posSeg = `<div class="row"><div class="seg" role="radiogroup" data-field="position" aria-labelledby="${ids}-position">${radio('top', 'ts.position.top')}${radio('bottom', 'ts.position.bottom')}</div></div>`;
+    // Left, centre, right stay in that order: they describe the image.
+    const alignSeg = `<div class="row"><div class="seg icons" dir="ltr" role="radiogroup" data-field="textAlign" aria-labelledby="${ids}-align">`
+      + radio('left', 'ts.align.left', { aria: true, icon: 'align_l' })
+      + radio('center', 'ts.align.center', { aria: true, icon: 'align_c' })
+      + radio('right', 'ts.align.right', { aria: true, icon: 'align_r' }) + '</div></div>';
     const size = `<span class="num" data-field="fontSize"><input type="number" min="8" max="72" step="1" inputmode="numeric" aria-labelledby="${ids}-size"><span class="u" aria-hidden="true">px</span>`
-      + `<span class="st"><button type="button" tabindex="-1" aria-label="Plus grand" data-icon="chev_up" data-size="12"></button><button type="button" tabindex="-1" aria-label="Plus petit" data-icon="chev_down" data-size="12"></button></span></span>`;
+      + `<span class="st"><button type="button" tabindex="-1" data-i18n-aria="ts.larger" data-icon="chev_up" data-size="12"></button><button type="button" tabindex="-1" data-i18n-aria="ts.smaller" data-icon="chev_down" data-size="12"></button></span></span>`;
     const style = `<span class="seg icons" role="group" aria-labelledby="${ids}-style">`
-      + `<button type="button" aria-pressed="false" data-field="bold" aria-label="Gras" title="Gras" data-icon="bold"></button>`
-      + `<button type="button" aria-pressed="false" data-field="italic" aria-label="Italique" title="Italique" data-icon="italic"></button>`
-      + `<button type="button" aria-pressed="false" data-field="underline" aria-label="Souligné" title="Souligné" data-icon="underline"></button></span>`;
+      + `<button type="button" aria-pressed="false" data-field="bold" data-i18n-aria="ts.bold" data-i18n-title="ts.bold" data-icon="bold"></button>`
+      + `<button type="button" aria-pressed="false" data-field="italic" data-i18n-aria="ts.italic" data-i18n-title="ts.italic" data-icon="italic"></button>`
+      + `<button type="button" aria-pressed="false" data-field="underline" data-i18n-aria="ts.underline" data-i18n-title="ts.underline" data-icon="underline"></button></span>`;
     const colours = Object.entries(TimestampPreview.COLOURS)
-      .map(([v, c]) => `<button type="button" role="radio" aria-checked="false" data-value="${v}" aria-label="${c.name}" title="${c.name}" style="background:${c.hex}"></button>`).join('');
+      .map(([v, c]) => `<button type="button" role="radio" aria-checked="false" data-value="${v}" data-i18n-aria="${c.key}" data-i18n-title="${c.key}" style="background:${c.hex}"></button>`).join('');
     const swatches = `<div class="swatches" role="radiogroup" data-field="textColor" aria-labelledby="${ids}-colour" data-name-target="${ids}-colour-name">${colours}<span class="name" id="${ids}-colour-name" aria-hidden="true"></span></div>`;
 
-    return lbl('type', 'Affichage') + typeSeg
-      + lbl('position', 'Position') + posSeg
-      + lbl('align', 'Alignement') + alignSeg
+    return lbl('type', 'ts.display') + typeSeg
+      + lbl('position', 'ts.position') + posSeg
+      + lbl('align', 'ts.align') + alignSeg
       + (compact
-        ? lbl('size', 'Texte') + `<span class="sr-only" id="${ids}-style">Style</span><div class="row">${size}${style}</div>`
-        : lbl('size', 'Taille') + `<div class="row">${size}</div>` + lbl('style', 'Style') + `<div class="row">${style}</div>`)
-      + lbl('colour', 'Couleur') + swatches;
+        ? lbl('size', 'ts.text') + `<span class="sr-only" id="${ids}-style" data-i18n="ts.style"></span><div class="row">${size}${style}</div>`
+        : lbl('size', 'ts.size') + `<div class="row">${size}</div>` + lbl('style', 'ts.style') + `<div class="row">${style}</div>`)
+      + lbl('colour', 'ts.colour') + swatches;
   }
 
   // Build the form into `grid` (an element with class ctl-grid).
@@ -54,6 +57,7 @@
   function mount(grid, { compact = false, id = 'ts', onChange } = {}) {
     grid.innerHTML = markup(compact, id);
     Icons.hydrate(grid);
+    I18n.apply(grid);
     let enabled = true;
     const changed = () => { if (onChange) onChange(api.get()); };
     const groups = {};
@@ -64,7 +68,19 @@
     for (const el of grid.querySelectorAll('[aria-pressed][data-field]')) {
       presses[el.dataset.field] = Controls.pressButton(el, changed);
     }
-    const size = Controls.stepper(grid.querySelector('[data-field="fontSize"]'), 8, 72, changed);
+    const sizeInput = grid.querySelector('[data-field="fontSize"] input');
+    // Screen readers hear "14 pixels" in the interface language.
+    const sayPixels = () => {
+      const v = TimestampPreview.clampFontSize(sizeInput.value);
+      sizeInput.setAttribute('aria-valuetext', I18n.plural('ts.size.value', v));
+    };
+    const size = Controls.stepper(grid.querySelector('[data-field="fontSize"]'), 8, 72, () => { sayPixels(); changed(); });
+    const relabel = () => {
+      sayPixels();
+      // The colour name next to the swatches follows the language.
+      groups.textColor.set(groups.textColor.value);
+    };
+    I18n.onChange(relabel);
 
     const api = {
       get() {
@@ -92,6 +108,7 @@
         presses.italic.set(o.italic);
         presses.underline.set(o.underline);
         api.setEnabled(enabled);
+        relabel();
       },
       // Off: the controls stay visible but inactive (and out of the tab order).
       setEnabled(on) {

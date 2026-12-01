@@ -1,4 +1,5 @@
 // What the confirmation toast shows for each outcome of a capture.
+// `tr` is the translator (I18n in the page, I18n.translator(...) in tests).
 // Loaded as a classic <script> and with require() by node tests.
 (function (root, factory) {
   const api = factory();
@@ -10,32 +11,34 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const AUTO_CLOSE_MS = 6000;
 
-  const OPEN = { id: 'open', label: 'Ouvrir', icon: 'open' };
-  const FOLDER = { id: 'folder', label: 'Afficher dans le dossier', icon: 'folder' };
-  const RETRY = { id: 'retry', label: 'Réessayer la copie', icon: 'copy' };
+  // The file name keeps its own direction inside right-to-left text.
+  const isolate = (s) => '⁨' + s + '⁩';
 
   // info: { kind: 'saved' | 'clipboard-error' | 'copied', path, filename, copied }
-  function toastContent(info) {
+  function toastContent(info, tr) {
+    const OPEN = { id: 'open', label: tr.t('action.open'), icon: 'open' };
+    const FOLDER = { id: 'folder', label: tr.t('toast.folder'), icon: 'folder' };
+    const RETRY = { id: 'retry', label: tr.t('toast.retry'), icon: 'copy' };
     switch (info && info.kind) {
       case 'clipboard-error':
         return {
           error: true, role: 'alert', autoClose: false, thumbnail: null,
-          title: 'Capture enregistrée, copie impossible',
-          text: 'Le presse-papiers est peut-être occupé par une autre application. Le fichier est bien dans votre dossier.',
+          title: tr.t('toast.clipboardError'),
+          text: tr.t('toast.clipboardError.text'),
           actions: [RETRY, FOLDER],
         };
       case 'copied':
         return {
           error: false, role: 'status', autoClose: true, thumbnail: null,
-          title: 'Capture copiée',
-          text: 'Dans le presse-papiers, sans fichier enregistré',
+          title: tr.t('toast.copied'),
+          text: tr.t('toast.copied.text'),
           actions: [],
         };
       default:
         return {
           error: false, role: 'status', autoClose: true, thumbnail: info.path || null,
-          title: 'Capture enregistrée',
-          text: info.copied ? `${info.filename} · copiée dans le presse-papiers` : info.filename,
+          title: tr.t('toast.saved'),
+          text: info.copied ? tr.t('toast.saved.copied', { filename: isolate(info.filename) }) : info.filename,
           actions: [OPEN, FOLDER],
         };
     }

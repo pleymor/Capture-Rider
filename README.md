@@ -238,6 +238,15 @@ Prerequisites: [Windows SDK](https://developer.microsoft.com/windows/downloads/w
 For local testing, sign the MSIX with a self-signed certificate whose subject matches the
 manifest publisher, e.g. `signtool sign /fd SHA256 /a /f cert.pfx /p password .\msix-output\CaptureRider_*.msix`.
 
+## Languages
+
+The interface speaks 20 languages, the same as PDF Rider: English, 中文（简体）, हिन्दी, Español, Français, العربية, বাংলা, Русский, Português, اردو, Bahasa Indonesia, Deutsch, 日本語, Kiswahili, मराठी, తెలుగు, Türkçe, தமிழ், Tiếng Việt and 한국어. **Settings** > **General** > **Language**: **Auto** follows the Windows display language (English when Windows uses a language the app does not have), or pick a language under its own name. The change applies at once to every open window and to the tray menu. Arabic and Urdu mirror the layout. The timestamp follows the date order of the language (French `01/12/2026 10:24:03`, English `12/01/2026 10:24:03 AM`, German `01.12.2026 10:24:03`).
+
+- Strings: one JSON module per language in `src/i18n/locales/`, French (`fr.json`) is the source of the wording, English the fallback; `src/i18n/languages.json` lists the languages (own name, direction, timestamp pattern, Store tag). The backend embeds the same files (`src-tauri/src/i18n.rs`) for the tray menu, the folder dialog and its error messages, and injects the current language into each window before it loads; `src/ui/i18n.js` applies them (`data-i18n`, `data-i18n-title`, `data-i18n-aria`, plurals with `Intl.PluralRules`, `<html lang dir>`).
+- Adding a string: add the key to every locale; `npm test` checks every key in every language, no unused key, the placeholders and the plural forms.
+- Render check: `scripts/i18n-render/check.mjs` renders the action bar, the options sheet, the toast and the settings window in all languages in Chromium and fails when a label overflows (`PLAYWRIGHT_CORE`, `CHROMIUM` and a `FONTCONFIG_FILE` with the Windows fonts; see the header of the script). With those variables set, `npm test` runs it too.
+- Screenshots in a given language: outside the app, the pages take the language from `?lang=`, then the `get_language` reply and the browser locale. The Store tools (`UI_LANG=en`) and `scripts/readme-screenshots/` therefore render English with a browser context in `en` and `get_language` answering `en`.
+
 ## Tech stack
 
 - **Tauri v2**: lightweight desktop application framework

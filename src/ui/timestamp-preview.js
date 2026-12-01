@@ -12,26 +12,28 @@
     root.TimestampPreview = api;
   }
 })(typeof self !== 'undefined' ? self : this, function () {
+  // `key`: the colour's name in src/i18n/locales.
   const COLOURS = {
-    white: { hex: '#ffffff', name: 'Blanc' },
-    black: { hex: '#000000', name: 'Noir' },
-    gray: { hex: '#808080', name: 'Gris' },
-    red: { hex: '#ff0000', name: 'Rouge' },
-    green: { hex: '#00ff00', name: 'Vert' },
-    blue: { hex: '#0000ff', name: 'Bleu' },
-    yellow: { hex: '#ffff00', name: 'Jaune' },
-    cyan: { hex: '#00ffff', name: 'Cyan' },
-    magenta: { hex: '#ff00ff', name: 'Magenta' },
+    white: { hex: '#ffffff', key: 'colour.white' },
+    black: { hex: '#000000', key: 'colour.black' },
+    gray: { hex: '#808080', key: 'colour.gray' },
+    red: { hex: '#ff0000', key: 'colour.red' },
+    green: { hex: '#00ff00', key: 'colour.green' },
+    blue: { hex: '#0000ff', key: 'colour.blue' },
+    yellow: { hex: '#ffff00', key: 'colour.yellow' },
+    cyan: { hex: '#00ffff', key: 'colour.cyan' },
+    magenta: { hex: '#ff00ff', key: 'colour.magenta' },
   };
   const BANNER_COLOURS = { 'banner-dark': '#333333', 'banner-light': '#f5f5f5' };
   const BANNER_PADDING = 20;
   const OVERLAY_PADDING = 10;
 
-  const pad = (n) => String(n).padStart(2, '0');
-  // Same as chrono's "%d/%m/%Y %H:%M:%S".
-  function formatTimestamp(d) {
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  }
+  // Date format: chrono-style pattern of the interface language
+  // (src/i18n/languages.json), the one add_timestamp_to_image uses too.
+  const DEFAULT_PATTERN = '%d/%m/%Y %H:%M:%S';
+  const I = typeof I18n !== 'undefined' ? I18n : require('./i18n.js');
+  const formatTimestamp = (d, pattern) => I.formatTimestamp(d, pattern || DEFAULT_PATTERN);
+  const currentPattern = () => (I.timestampPattern ? I.timestampPattern() : DEFAULT_PATTERN);
 
   function clampFontSize(v) {
     const n = parseInt(v, 10);
@@ -88,13 +90,16 @@
     return `${options.italic ? 'italic ' : ''}${options.bold ? 'bold ' : ''}${size}px Arial, sans-serif`;
   }
 
-  function draw(ctx, zone, options, scale, now) {
+  function draw(ctx, zone, options, scale, now, pattern) {
     if (!options || !options.enabled) return;
-    const text = formatTimestamp(now || new Date());
+    const text = formatTimestamp(now || new Date(), pattern || currentPattern());
     const size = clampFontSize(options.fontSize) * scale;
     ctx.save();
     ctx.font = font(options, size);
     ctx.textBaseline = 'top';
+    // The saved banner is left-to-right whatever the interface direction.
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
     const width = ctx.measureText(text).width;
     const l = layout(zone, options, scale, width);
     if (l.banner) {

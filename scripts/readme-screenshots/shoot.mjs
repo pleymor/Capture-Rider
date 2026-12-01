@@ -19,6 +19,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const REPO = path.resolve(HERE, '../..');
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE || 'playwright-core');
 const launch = () => chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+const README_LOCALE = 'fr-FR';
 const OUT = path.resolve(process.argv[2] || 'readme-shots');
 const FILTER = process.argv[3] || '';
 fs.mkdirSync(OUT, { recursive: true });
@@ -55,6 +56,7 @@ const stub = ({ theme }) => {
     get_default_filename: '2026-12-01T10-24-03_capture',
     get_app_info: { version: '2.0.4', store: true },
     get_theme: 'auto',
+    get_language: 'fr',
     capture_screen: { path: desk, width: 2560, height: 1600, monitors: [{ x: 0, y: 0, width: 2560, height: 1600, primary: true }] },
     get_toast: (() => {
       const k = new URLSearchParams(location.search).get('kind');
@@ -99,7 +101,9 @@ const browser = await launch();
 for (const theme of ['light', 'dark']) {
   for (const s of scenarios) {
     if (FILTER && !s.key.includes(FILTER) && s.key !== 'desk') continue;
-    const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, colorScheme: theme, deviceScaleFactor: 2 });
+    // The README pictures show the French interface: outside the app the
+    // pages follow the browser language (src/ui/i18n.js).
+    const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, colorScheme: theme, deviceScaleFactor: 2, locale: README_LOCALE });
     await ctx.addInitScript(stub, { theme });
     const page = await ctx.newPage();
     page.on('console', (m) => { if (m.type() === 'error') console.log(`[${theme}-${s.key}]`, m.text()); });

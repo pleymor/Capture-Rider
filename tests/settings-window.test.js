@@ -23,7 +23,7 @@ test('the title bar has Réduire and Fermer buttons', () => {
 
 test('the rail holds Capturer, Général, Enregistrement, Horodatage and À propos', () => {
   const rail = html.match(/<nav class="rail"[\s\S]*?<\/nav>/)[0];
-  const labels = [...rail.matchAll(/<button[^>]*>[\s\S]*?<span>([^<]+)<\/span>/g)].map((m) => m[1].replace('&shy;', ''));
+  const labels = [...rail.matchAll(/<button[^>]*>[\s\S]*?<span data-i18n="[^"]+">([^<]+)<\/span>/g)].map((m) => m[1].replace('&shy;', ''));
   assert.deepEqual(labels, ['Capturer', 'Général', 'Enregistrement', 'Horodatage', 'À propos']);
   assert.match(rail, /data-page="general" aria-current="page"/);
 });

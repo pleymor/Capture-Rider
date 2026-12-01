@@ -29,8 +29,14 @@ test('backend windows, tray tooltip and tray menu use the new name', () => {
   const titles = [...lib.matchAll(/\.title\("([^"]+)"\)/g)].map((m) => m[1]);
   assert.ok(titles.length > 0);
   for (const t of titles) assert.match(t, /^Capture Rider/, t);
-  assert.match(lib, /\.tooltip\("Capture Rider /);
-  assert.match(lib, /"Quitter Capture Rider"/);
+  // Tray tooltip and Quitter come from the locales, in every language.
+  assert.match(lib, /\.tooltip\(i18n::t\(lang, "tray\.tooltip"\)\)/);
+  const fr = JSON.parse(read('src', 'i18n', 'locales', 'fr.json'));
+  assert.match(fr['tray.tooltip'], /^Capture Rider /);
+  assert.equal(fr['tray.quit'], 'Quitter Capture Rider');
+  for (const f of fs.readdirSync(path.join(root, 'src', 'i18n', 'locales'))) {
+    assert.doesNotMatch(read('src', 'i18n', 'locales', f), OLD, f);
+  }
   // Only the internal hotkey window class keeps the old spelling, besides the
   // GitHub links (the repository is not renamed; GitHub redirects if it is).
   const strings = [...lib.matchAll(/"([^"\n]*)"/g)]
