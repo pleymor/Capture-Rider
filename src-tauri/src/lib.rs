@@ -1129,7 +1129,7 @@ fn show_toast<R: Runtime>(app: &AppHandle<R>, info: ToastInfo) -> Result<(), Str
         // The page refits itself (fit_toast) after the update.
         return app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string());
     }
-    WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("toast.html".into()))
+    let window = WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("toast.html".into()))
         .title("Smart PrtScr")
         .decorations(false)
         .transparent(true)
@@ -1143,7 +1143,23 @@ fn show_toast<R: Runtime>(app: &AppHandle<R>, info: ToastInfo) -> Result<(), Str
         .position(-32000.0, -32000.0)
         .build()
         .map_err(|e| e.to_string())?;
+    exclude_from_capture(&window);
     Ok(())
+}
+
+/// Keep the toast out of screenshots: a capture started while it is shown
+/// must not contain it (Windows 10 2004 and later; ignored before).
+fn exclude_from_capture<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    #[cfg(target_os = "windows")]
+    if let Ok(hwnd) = window.hwnd() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE};
+        unsafe {
+            let _ = SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE);
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = window;
 }
 
 #[tauri::command]

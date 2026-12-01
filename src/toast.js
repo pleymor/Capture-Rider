@@ -92,6 +92,8 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   $('thumb').addEventListener('load', fit);
 
+  // The stored theme setting (the cached copy may be missing or stale).
+  invoke('get_theme').then((t) => { if (t) Theme.set(t); }).catch(() => {});
   listen('toast-update', (e) => render(e.payload));
   invoke('get_toast').then((info) => { if (info) render(info); else close(); });
 })();
