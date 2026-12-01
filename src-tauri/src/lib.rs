@@ -270,6 +270,17 @@ pub struct AllSettings {
     pub timestamp_options: TimestampOptions,
     #[serde(rename = "clipboardCopyEnabled")]
     pub clipboard_copy_enabled: bool,
+    /// "auto" (follows Windows), "light" or "dark".
+    pub theme: String,
+}
+
+/// Theme settings accepted by the settings window; anything else is "auto".
+fn normalize_theme(value: Option<&str>) -> &'static str {
+    match value {
+        Some("light") => "light",
+        Some("dark") => "dark",
+        _ => "auto",
+    }
 }
 
 // Get default screenshot path
@@ -402,7 +413,7 @@ fn add_timestamp_to_image(
         draw_text_mut(&mut new_img, text_color, text_x, text_y, scale, &font, &timestamp);
         let rgba_pixels = new_img.as_raw().clone();
         let encoded_bytes = encode_image(&DynamicImage::ImageRgba8(new_img), format)?;
-        Ok(ProcessedImage { encoded_bytes, rgba_pixels, width: width, height: new_height })
+        Ok(ProcessedImage { encoded_bytes, rgba_pixels, width, height: new_height })
     }
 }
 
@@ -480,6 +491,8 @@ async fn get_all_settings(app: AppHandle) -> Result<AllSettings, String> {
         .and_then(|v| v.as_bool())
         .unwrap_or(true);
 
+    let theme = normalize_theme(store.get("theme").as_ref().and_then(|v| v.as_str())).to_string();
+
     Ok(AllSettings {
         save_path,
         auto_start,
@@ -487,7 +500,25 @@ async fn get_all_settings(app: AppHandle) -> Result<AllSettings, String> {
         windows_prtscr_disabled,
         timestamp_options,
         clipboard_copy_enabled,
+        theme,
     })
+}
+
+#[tauri::command]
+async fn get_theme(app: AppHandle) -> Result<String, String> {
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    Ok(normalize_theme(store.get("theme").as_ref().and_then(|v| v.as_str())).to_string())
+}
+
+/// Store the theme and tell every open window (they also cache it locally).
+#[tauri::command]
+async fn set_theme(app: AppHandle, theme: String) -> Result<String, String> {
+    let theme = normalize_theme(Some(&theme)).to_string();
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    store.set("theme", serde_json::json!(theme));
+    store.save().map_err(|e| e.to_string())?;
+    let _ = app.emit("theme-changed", theme.clone());
+    Ok(theme)
 }
 
 #[tauri::command]
@@ -1174,6 +1205,8 @@ pub fn run() {
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             get_all_settings,
+            get_theme,
+            set_theme,
             get_save_path,
             set_save_path,
             reset_save_path,
@@ -1374,6 +1407,15 @@ mod tests {
         assert!(handle.get_webview_window("filename-dialog").is_some());
         let stored = handle.state::<AppState>().selection_bounds.lock().unwrap().clone();
         assert_eq!(stored.map(|b| (b.x, b.y, b.width, b.height)), Some((10.0, 20.0, 300.0, 200.0)));
+    }
+
+    #[test]
+    fn theme_setting_defaults_to_auto_and_rejects_unknown_values() {
+        assert_eq!(normalize_theme(None), "auto");
+        assert_eq!(normalize_theme(Some("purple")), "auto");
+        assert_eq!(normalize_theme(Some("light")), "light");
+        assert_eq!(normalize_theme(Some("dark")), "dark");
+        assert_eq!(normalize_theme(Some("auto")), "auto");
     }
 
     #[test]
