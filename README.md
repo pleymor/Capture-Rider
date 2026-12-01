@@ -134,8 +134,8 @@ GitHub > **Actions** > **Bump & Release** > **Run workflow**, choose `patch`, `m
 2. stamps it into `tauri.conf.json` and `Cargo.toml` (`scripts/release/set-version.sh`), builds the app
    (`npm run tauri build -- --bundles nsis`) and the MSIX (`build-msix.ps1 -SkipBuild -Version X.Y.Z`);
 3. pushes the tag and creates the GitHub release with generated notes and three assets:
-   `smart-prtscr-portable-X.Y.Z-win-x64.exe`, `smart-prtscr-X.Y.Z-win-x64-setup.exe`,
-   `smart-prtscr-X.Y.Z-win-x64.msix`;
+   `capture-rider-portable-X.Y.Z-win-x64.exe`, `capture-rider-X.Y.Z-win-x64-setup.exe`,
+   `capture-rider-X.Y.Z-win-x64.msix`;
 4. submits the MSIX to the Microsoft Store (`publish-store.ps1`, msstore CLI). This step is
    non-blocking: if it fails the release stays published and the submission is retried below.
 
@@ -159,7 +159,7 @@ stop at their first step when `STORE_APP_ID` is missing.
 
 | Name | Kind | Value | Where to find it |
 |------|------|-------|------------------|
-| `STORE_APP_ID` | Variable | Store ID of Smart PrtScr (12 characters, `9...`) | Partner Center > Apps and games > Smart PrtScr > Product management > Product identity > Store ID |
+| `STORE_APP_ID` | Variable | Store ID of Capture Rider (12 characters, `9...`) | Partner Center > Apps and games > Capture Rider > Product management > Product identity > Store ID |
 | `MICROSOFT_STORE_TENANT_ID` | Secret | Microsoft Entra (Azure AD) tenant ID | Partner Center > Account settings > User management > Microsoft Entra applications (or Entra admin center > Overview > Tenant ID) |
 | `MICROSOFT_STORE_CLIENT_ID` | Secret | Application (client) ID of the Entra app added to Partner Center with the Manager role | same page, the app's Client ID |
 | `MICROSOFT_STORE_CLIENT_SECRET` | Secret | A client secret (key) of that Entra app | Partner Center > that app > Add new key, or Entra admin center > App registrations > the app > Certificates & secrets |
@@ -180,14 +180,14 @@ Prerequisites: [Windows SDK](https://developer.microsoft.com/windows/downloads/w
 ```powershell
 .\build-msix.ps1                              # build the app, then the MSIX
 .\build-msix.ps1 -SkipBuild -Version 2.0.4    # package an existing build
-# Output: msix-output\SmartPrtScr_2.0.4.0_x64.msix
+# Output: msix-output\CaptureRider_2.0.4.0_x64.msix
 
 # Manual submission fallback (after `winget install "Microsoft Store Developer CLI"` and `msstore reconfigure`)
-.\publish-store.ps1 -MsixPath .\msix-output\SmartPrtScr_2.0.4.0_x64.msix -AppId <Store ID> [-DryRun]
+.\publish-store.ps1 -MsixPath .\msix-output\CaptureRider_2.0.4.0_x64.msix -AppId <Store ID> [-DryRun]
 ```
 
 For local testing, sign the MSIX with a self-signed certificate whose subject matches the
-manifest publisher, e.g. `signtool sign /fd SHA256 /a /f cert.pfx /p password .\msix-output\SmartPrtScr_*.msix`.
+manifest publisher, e.g. `signtool sign /fd SHA256 /a /f cert.pfx /p password .\msix-output\CaptureRider_*.msix`.
 
 ## Tech Stack
 
