@@ -64,7 +64,8 @@ pub fn run_command_exe(cmd: &str) -> &str {
 }
 
 /// The command to write back into the Run value when it no longer starts this
-/// app: after the rename (`smart-prtscr.exe` in `...\Smart PrtScr\`) or when
+/// app: after the rename (`smart-prtscr.exe` in `...\Smart PrtScr\`, or an old
+/// `smart-prtscr-portable-*.exe`) or when
 /// it points at an executable that no longer exists. A value that starts
 /// another existing Capture Rider (an installed copy, while a dev build runs)
 /// is left alone. `None` when nothing has to change.
@@ -77,8 +78,14 @@ pub fn migrated_run_command(
     if stored_exe.eq_ignore_ascii_case(current_exe.trim_matches('"')) {
         return None;
     }
-    let file_name = stored_exe.rsplit(['\\', '/']).next().unwrap_or(stored_exe);
-    let legacy = file_name.eq_ignore_ascii_case(LEGACY_EXE_NAME);
+    let file_name = stored_exe
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(stored_exe)
+        .to_ascii_lowercase();
+    // smart-prtscr.exe (installers) or smart-prtscr-portable-<v>-win-x64.exe.
+    let legacy = file_name.starts_with(LEGACY_EXE_NAME.trim_end_matches(".exe"))
+        && file_name.ends_with(".exe");
     if legacy || !stored_exe_exists {
         Some(run_key_command(current_exe, &[STARTUP_ARG]))
     } else {
@@ -342,6 +349,12 @@ mod tests {
         // otherwise the old app starts at logon and holds the single instance.
         assert_eq!(
             migrated_run_command(stored, NEW_EXE, true),
+            Some(run_key_command(NEW_EXE, &[STARTUP_ARG]))
+        );
+        // Old portable build, still on disk (release asset name).
+        let portable = r#""C:\Users\u\Downloads\smart-prtscr-portable-2.0.3-win-x64.exe" --autostart"#;
+        assert_eq!(
+            migrated_run_command(portable, NEW_EXE, true),
             Some(run_key_command(NEW_EXE, &[STARTUP_ARG]))
         );
         // Unquoted command written by tauri-plugin-autostart.
