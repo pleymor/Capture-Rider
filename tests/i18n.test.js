@@ -232,3 +232,12 @@ test('the MSIX manifest declares every interface language for the Store, English
   // The identity of the Store product never changes.
   assert.match(manifest, /<Identity\s+Name="Pleymor\.smart-prtscr"\s+Publisher="CN=B79D1225-9D8B-4940-8036-D7FDBD5EA2D3"/);
 });
+
+test('the README screenshots keep the French interface', () => {
+  const shoot = read('scripts', 'readme-screenshots', 'shoot.mjs');
+  assert.match(shoot, /const README_LOCALE = 'fr-FR';/);
+  const contexts = [...shoot.matchAll(/browser\.newContext\(\{([^}]*(?:\{[^}]*\}[^}]*)*)\}\)/g)].map((m) => m[1]);
+  assert.ok(contexts.length > 0);
+  for (const c of contexts) assert.match(c, /locale: README_LOCALE/);
+  assert.match(shoot, /get_language: 'fr'/);
+});
