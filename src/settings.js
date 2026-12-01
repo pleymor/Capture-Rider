@@ -37,15 +37,22 @@
   showPage('general', false);
 
   $('btnCapture').addEventListener('click', () => {
-    invoke('capture_from_settings').catch((e) => console.error('capture failed', e));
+    invoke('capture_from_settings').catch((e) => {
+      showPage('general', false);
+      showGeneralError("La capture n'a pas pu démarrer : " + e);
+    });
   });
 
   // ── Général ─────────────────────────────────────────────────────────────
-  const generalError = $('generalError');
-  const showGeneralError = (msg) => {
-    generalError.textContent = msg || '';
-    generalError.hidden = !msg;
+  // Inline error under a page's controls; an empty message hides it.
+  const errorSlot = (id) => (msg) => {
+    $(id).textContent = msg || '';
+    $(id).hidden = !msg;
   };
+  const showGeneralError = errorSlot('generalError');
+  const showSavingError = errorSlot('savingError');
+  const showTimestampError = errorSlot('timestampError');
+  const notSaved = (e) => "Le réglage n'a pas pu être enregistré : " + e;
 
   const autoStart = Controls.switchControl($('autoStart'), async (requested) => {
     showGeneralError('');
@@ -72,8 +79,14 @@
   });
 
   const theme = Controls.radioGroup($('theme'), (value) => {
+    const previous = Theme.current();
     Theme.set(value);
-    invoke('set_theme', { theme: value }).catch((e) => console.error('set_theme', e));
+    showGeneralError('');
+    invoke('set_theme', { theme: value }).catch((e) => {
+      Theme.set(previous);
+      theme.set(previous);
+      showGeneralError(notSaved(e));
+    });
   });
   listen('theme-changed', (e) => {
     Theme.set(e.payload);
@@ -86,17 +99,24 @@
     $('currentPath').title = path;
   };
   $('btnChangeFolder').addEventListener('click', async () => {
+    showSavingError('');
     try {
       const path = await invoke('set_save_path');
       if (path) showPath(path);
-    } catch (e) { console.error('set_save_path', e); }
+    } catch (e) { showSavingError(notSaved(e)); }
   });
   $('btnResetFolder').addEventListener('click', async () => {
-    try { showPath(await invoke('reset_save_path')); } catch (e) { console.error('reset_save_path', e); }
+    showSavingError('');
+    try { showPath(await invoke('reset_save_path')); } catch (e) { showSavingError(notSaved(e)); }
   });
 
   const format = Controls.radioGroup($('imageFormat'), (value) => {
-    invoke('set_image_format', { format: value }).catch((e) => console.error('set_image_format', e));
+    showSavingError('');
+    invoke('set_image_format', { format: value }).catch((e) => {
+      format.set(value === 'png' ? 'jpg' : 'png');
+      updateFilenameExample();
+      showSavingError(notSaved(e));
+    });
     updateFilenameExample();
   });
   function updateFilenameExample() {
@@ -105,16 +125,25 @@
   }
 
   const clipboard = Controls.switchControl($('clipboardCopyToggle'), (enabled) => {
-    invoke('set_clipboard_copy_enabled', { enabled }).catch((e) => console.error('set_clipboard_copy_enabled', e));
+    showSavingError('');
+    invoke('set_clipboard_copy_enabled', { enabled }).catch((e) => {
+      clipboard.set(!enabled);
+      showSavingError(notSaved(e));
+    });
   });
 
   const confirm = Controls.switchControl($('confirmCapture'), (enabled) => {
-    invoke('set_confirm_capture', { enabled }).catch((e) => console.error('set_confirm_capture', e));
+    showSavingError('');
+    invoke('set_confirm_capture', { enabled }).catch((e) => {
+      confirm.set(!enabled);
+      showSavingError(notSaved(e));
+    });
   });
 
   // ── Horodatage ──────────────────────────────────────────────────────────
   const saveTimestamp = (options) => {
-    invoke('set_timestamp_options', { options }).catch((e) => console.error('set_timestamp_options', e));
+    showTimestampError('');
+    invoke('set_timestamp_options', { options }).catch((e) => showTimestampError(notSaved(e)));
   };
   const form = TimestampForm.mount($('timestampForm'), {
     id: 'ts',
@@ -131,7 +160,7 @@
       form.set(options);
       tsEnabled.set(options.enabled);
       drawPreview();
-    } catch (e) { console.error('reset_timestamp_options', e); }
+    } catch (e) { showTimestampError(notSaved(e)); }
   });
 
   // A small stand-in for a capture, with the timestamp drawn as it is saved.

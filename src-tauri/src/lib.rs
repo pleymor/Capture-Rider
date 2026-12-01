@@ -295,6 +295,25 @@ enum ClipboardOutcome {
     Disabled,
 }
 
+/// Pixels kept after a save: only "Réessayer la copie" needs them, so a
+/// capture whose copy did not fail keeps none (a full multi-monitor capture
+/// is hundreds of MB uncompressed).
+fn retained_pixels(clipboard: ClipboardOutcome, rgba: Vec<u8>) -> Vec<u8> {
+    if clipboard == ClipboardOutcome::Failed {
+        rgba
+    } else {
+        Vec::new()
+    }
+}
+
+/// Frees the pixels kept for a clipboard retry; the path stays for Ouvrir and
+/// Afficher dans le dossier.
+fn release_capture_pixels(state: &AppState) {
+    if let Some(last) = state.last_capture.lock().unwrap().as_mut() {
+        last.rgba = Vec::new();
+    }
+}
+
 /// Toast after a save: shown when the confirmation is on, and always for a
 /// clipboard error (the file is saved, but the user expects the copy).
 fn toast_after_save(path: &str, filename: &str, clipboard: ClipboardOutcome, confirm: bool) -> Option<ToastInfo> {
@@ -1007,7 +1026,7 @@ async fn save_screenshot(
 
     *state.last_capture.lock().unwrap() = Some(LastCapture {
         path: full_path_str.clone(),
-        rgba: processed.rgba_pixels,
+        rgba: retained_pixels(clipboard, processed.rgba_pixels),
         width: processed.width,
         height: processed.height,
     });
@@ -1186,6 +1205,7 @@ async fn fit_toast(app: AppHandle, state: State<'_, AppState>, height: f64) -> R
 #[tauri::command]
 async fn close_toast(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     *state.toast.lock().unwrap() = None;
+    release_capture_pixels(&state);
     if let Some(window) = app.get_webview_window("toast") {
         window.close().map_err(|e| e.to_string())?;
     }
@@ -1234,10 +1254,14 @@ async fn retry_clipboard_copy(app: AppHandle, state: State<'_, AppState>) -> Res
     let (pixels, width, height, path) = {
         let last = state.last_capture.lock().unwrap();
         let c = last.as_ref().ok_or("Aucune capture enregistrée")?;
+        if c.rgba.is_empty() {
+            return Err("Cette capture n'est plus disponible pour la copie.".to_string());
+        }
         (c.rgba.clone(), c.width, c.height, c.path.clone())
     };
     copy_rgba_to_clipboard(pixels, width, height)
         .map_err(|_| "Le presse-papiers est toujours occupé. Réessayez dans un instant.".to_string())?;
+    release_capture_pixels(&state);
     let filename = PathBuf::from(&path)
         .file_name()
         .map(|f| f.to_string_lossy().to_string())
@@ -1511,7 +1535,14 @@ async fn capture_from_settings(app: AppHandle, state: State<'_, AppState>) -> Re
         // Let the compositor repaint the desktop without the window.
         tokio_sleep_ms(250).await;
     }
-    open_selection_window(&app, &state)
+    let result = open_selection_window(&app, &state);
+    if result.is_err() {
+        // No overlay came up: bring the settings back so the error can show.
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+        }
+    }
+    result
 }
 
 async fn tokio_sleep_ms(ms: u64) {
@@ -1752,6 +1783,28 @@ mod tests {
             .manage(AppState::default())
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .expect("mock app")
+    }
+
+    #[test]
+    fn capture_pixels_are_kept_only_for_a_clipboard_retry() {
+        let rgba = vec![1u8; 16];
+        assert_eq!(retained_pixels(ClipboardOutcome::Failed, rgba.clone()), rgba);
+        assert!(retained_pixels(ClipboardOutcome::Copied, rgba.clone()).is_empty());
+        assert!(retained_pixels(ClipboardOutcome::Disabled, rgba).is_empty());
+    }
+
+    #[test]
+    fn closing_the_toast_releases_the_kept_pixels_but_not_the_path() {
+        let app = mock_app();
+        let state: State<'_, AppState> = app.state();
+        *state.last_capture.lock().unwrap() = Some(LastCapture {
+            path: r"C:\shots\a.png".into(), rgba: vec![0u8; 64], width: 4, height: 4,
+        });
+        release_capture_pixels(&state);
+        let last = state.last_capture.lock().unwrap();
+        let last = last.as_ref().unwrap();
+        assert!(last.rgba.is_empty() && last.rgba.capacity() == 0);
+        assert_eq!(last.path, r"C:\shots\a.png");
     }
 
     /// Real capture on this machine, compared with Windows' virtual-screen

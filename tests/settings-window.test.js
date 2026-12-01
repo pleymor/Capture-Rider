@@ -46,3 +46,24 @@ test('every setting of the old Options window is still there', () => {
     assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
   }
 });
+
+test('a setting the backend fails to save is reported on its page, not only in the console', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'src', 'settings.js'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  assert.doesNotMatch(js, /invoke\('(set|reset)_[a-z_]+'[^;]*\.catch\(\(e\) => console\.error/,
+    'a failed save must revert the control or show an error');
+  assert.doesNotMatch(js, /catch \(e\) \{ console\.error\('(set|reset)_/);
+  for (const id of ['generalError', 'savingError', 'timestampError']) {
+    assert.match(html, new RegExp(`id="${id}" role="alert" hidden`), id);
+  }
+});
+
+test('a capture that cannot start from the rail brings the settings back with the error', () => {
+  const js = fs.readFileSync(path.join(root, 'src', 'settings.js'), 'utf8');
+  assert.doesNotMatch(js, /invoke\('capture_from_settings'\)\.catch\(\(e\) => console\.error/);
+  const lib = fs.readFileSync(path.join(root, 'src-tauri', 'src', 'lib.rs'), 'utf8');
+  const body = lib.slice(lib.indexOf('async fn capture_from_settings'), lib.indexOf('async fn tokio_sleep_ms'));
+  assert.match(body, /is_err\(\)[\s\S]*\.show\(\)/, 'the hidden settings window is shown again on error');
+});
