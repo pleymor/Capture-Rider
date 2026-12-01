@@ -172,9 +172,8 @@ pub fn monitor_at(monitors: &[MonitorRegion], x: f64, y: f64) -> Option<usize> {
     })
 }
 
-/// Monitor (virtual-screen coordinates) holding the centre of the selection.
-// Used again by the confirmation toast (next step).
-#[allow(dead_code)]
+/// Monitor (virtual-screen coordinates) holding the centre of the selection:
+/// the confirmation toast goes to its corner.
 pub fn monitor_for_selection(
     desktop: &Rect,
     monitors: &[MonitorRegion],

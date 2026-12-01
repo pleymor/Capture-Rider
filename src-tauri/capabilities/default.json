@@ -4,7 +4,8 @@
   "description": "enables the default permissions",
   "windows": [
     "main",
-    "selection"
+    "selection",
+    "toast"
   ],
   "permissions": [
     "core:default",
