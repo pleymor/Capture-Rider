@@ -5,6 +5,9 @@
 #   .\publish-store.ps1 -MsixPath .\msix-output\SmartPrtScr_2.0.4.0_x64.msix
 #   .\publish-store.ps1 -MsixPath <file> -DryRun
 #
+# Store ID: -AppId, else the STORE_APP_ID environment variable (the workflows pass the
+# STORE_APP_ID repository variable).
+#
 # Credentials: when MICROSOFT_STORE_TENANT_ID, MICROSOFT_STORE_CLIENT_ID and
 # MICROSOFT_STORE_CLIENT_SECRET are set (CI), msstore is configured from them;
 # otherwise the existing local msstore configuration is used (run `msstore reconfigure` once).
@@ -13,10 +16,12 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$MsixPath,
-    # Store ID of Smart PrtScr (Partner Center > Product identity)
-    [string]$AppId = "__STORE_APP_ID__",
-    # Partner Center seller ID (Account settings > Legal info > Developer), shared with PDF Rider
-    [string]$SellerId = "92945690",
+    # Store ID of Smart PrtScr (Partner Center > Apps and games > Smart PrtScr >
+    # Product management > Product identity > Store ID)
+    [string]$AppId = $env:STORE_APP_ID,
+    # Partner Center seller ID (Account settings > Legal info > Developer tab). Defaults to
+    # PDF Rider's seller: both packages share Publisher CN=B79D1225-9D8B-4940-8036-D7FDBD5EA2D3.
+    [string]$SellerId = $(if ($env:STORE_SELLER_ID) { $env:STORE_SELLER_ID } else { "92945690" }),
     [switch]$DryRun
 )
 
@@ -28,8 +33,16 @@ if (-not (Test-Path $MsixPath)) {
 }
 $MsixPath = (Resolve-Path $MsixPath).Path
 
+if (-not $AppId) {
+    Write-Error "Store ID missing: pass -AppId or set STORE_APP_ID (repository variable STORE_APP_ID in CI). Find it in Partner Center > Apps and games > Smart PrtScr > Product identity."
+    exit 1
+}
 if ($AppId -notmatch '^9[A-Z0-9]{11}$') {
-    Write-Error "Invalid Store ID '$AppId': set the Smart PrtScr Store ID (9xxxxxxxxxxx) in publish-store.ps1"
+    Write-Error "Invalid Store ID '$AppId': expected 12 characters starting with 9 (e.g. 9NXXXXXXXXXX)"
+    exit 1
+}
+if ($SellerId -notmatch '^\d+$') {
+    Write-Error "Invalid seller ID '$SellerId': expected digits only"
     exit 1
 }
 

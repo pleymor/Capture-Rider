@@ -12,4 +12,5 @@
   (`scripts/release/set-version.sh`), do not bump versions in commits. `AppxManifest.xml`
   keeps `Version="0.0.0.0"`, stamped by `build-msix.ps1`.
 - Don't push, tag or run release workflows without explicit demand.
-- Secrets: `MICROSOFT_STORE_TENANT_ID`, `MICROSOFT_STORE_CLIENT_ID`, `MICROSOFT_STORE_CLIENT_SECRET`.
+- Secrets: `MICROSOFT_STORE_TENANT_ID`, `MICROSOFT_STORE_CLIENT_ID`, `MICROSOFT_STORE_CLIENT_SECRET`;
+  variables: `STORE_APP_ID` (required), `STORE_SELLER_ID` (optional). The Store ID is never hardcoded.

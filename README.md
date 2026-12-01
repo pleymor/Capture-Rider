@@ -127,18 +127,24 @@ kept from the previous submission; edit it in Partner Center when needed.
 - **Release** (`.github/workflows/release.yml`): pushing a `vX.Y.Z` tag by hand builds the same
   assets and creates the GitHub release, without Store submission (run Publish to Microsoft Store after).
 
-### Repository secrets
+### Repository secrets and variables
 
-Settings > Secrets and variables > Actions, same names as PDF Rider (same Partner Center account):
+Settings > Secrets and variables > Actions. Bump & Release and Publish to Microsoft Store
+stop at their first step when `STORE_APP_ID` is missing.
 
-| Secret | Value |
-|--------|-------|
-| `MICROSOFT_STORE_TENANT_ID` | Microsoft Entra (Azure AD) tenant ID linked to Partner Center |
-| `MICROSOFT_STORE_CLIENT_ID` | Application (client) ID of the Entra app added to Partner Center as a Manager |
-| `MICROSOFT_STORE_CLIENT_SECRET` | A client secret of that Entra app |
+| Name | Kind | Value | Where to find it |
+|------|------|-------|------------------|
+| `STORE_APP_ID` | Variable | Store ID of Smart PrtScr (12 characters, `9...`) | Partner Center > Apps and games > Smart PrtScr > Product management > Product identity > Store ID |
+| `MICROSOFT_STORE_TENANT_ID` | Secret | Microsoft Entra (Azure AD) tenant ID | Partner Center > Account settings > User management > Microsoft Entra applications (or Entra admin center > Overview > Tenant ID) |
+| `MICROSOFT_STORE_CLIENT_ID` | Secret | Application (client) ID of the Entra app added to Partner Center with the Manager role | same page, the app's Client ID |
+| `MICROSOFT_STORE_CLIENT_SECRET` | Secret | A client secret (key) of that Entra app | Partner Center > that app > Add new key, or Entra admin center > App registrations > the app > Certificates & secrets |
+| `STORE_SELLER_ID` | Variable, optional | Partner Center seller ID; defaults to `92945690` (PDF Rider's) | Partner Center > Account settings > Legal info > Developer > Seller ID |
 
-The seller ID and Store ID are not secret and are set in `publish-store.ps1`. The MSIX is
-unsigned: the Store signs it, so no signing secret is needed.
+The secret names are the ones PDF Rider uses. Both apps' MSIX identity has the same publisher
+(`Publisher="CN=B79D1225-9D8B-4940-8036-D7FDBD5EA2D3"`, `PublisherDisplayName` Pleymor), so they
+are most likely in the same Partner Center account and PDF Rider's credentials should work here:
+confirm it in Partner Center before the first run. The MSIX is unsigned (the Store signs it), so
+no signing secret is needed.
 
 ### Building the MSIX by hand
 
@@ -152,7 +158,7 @@ Prerequisites: [Windows SDK](https://developer.microsoft.com/windows/downloads/w
 # Output: msix-output\SmartPrtScr_2.0.4.0_x64.msix
 
 # Manual submission fallback (after `winget install "Microsoft Store Developer CLI"` and `msstore reconfigure`)
-.\publish-store.ps1 -MsixPath .\msix-output\SmartPrtScr_2.0.4.0_x64.msix [-DryRun]
+.\publish-store.ps1 -MsixPath .\msix-output\SmartPrtScr_2.0.4.0_x64.msix -AppId <Store ID> [-DryRun]
 ```
 
 For local testing, sign the MSIX with a self-signed certificate whose subject matches the
