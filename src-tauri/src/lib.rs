@@ -1637,6 +1637,12 @@ pub fn run() {
             selection_ready,
         ])
         .setup(|app| {
+            // Upgrade over Smart PrtScr: keep launch at startup pointing at
+            // this executable (installer builds only).
+            if let Err(e) = autostart::migrate_run_value() {
+                eprintln!("[AUTOSTART] Run value migration failed: {}", e);
+            }
+
             // System tray: left click captures, right click opens the menu.
             let menu = build_tray_menu(app.handle(), current_tray_icon_theme())?;
             TRAY_THEME_IS_DARK.store(current_tray_icon_theme() == TrayIconTheme::Dark, Ordering::Relaxed);

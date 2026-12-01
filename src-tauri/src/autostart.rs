@@ -47,6 +47,45 @@ pub fn run_key_command(exe_path: &str, args: &[&str]) -> String {
     cmd
 }
 
+/// Executable file name of the app before it became Capture Rider.
+pub const LEGACY_EXE_NAME: &str = "smart-prtscr.exe";
+
+/// Executable path at the start of a Run command line, quoted or not
+/// (tauri-plugin-autostart wrote it unquoted, spaces included).
+pub fn run_command_exe(cmd: &str) -> &str {
+    let cmd = cmd.trim();
+    if let Some(rest) = cmd.strip_prefix('"') {
+        return rest.split('"').next().unwrap_or(rest);
+    }
+    match cmd.to_ascii_lowercase().find(".exe") {
+        Some(i) => &cmd[..i + ".exe".len()],
+        None => cmd.split(' ').next().unwrap_or(cmd),
+    }
+}
+
+/// The command to write back into the Run value when it no longer starts this
+/// app: after the rename (`smart-prtscr.exe` in `...\Smart PrtScr\`) or when
+/// it points at an executable that no longer exists. A value that starts
+/// another existing Capture Rider (an installed copy, while a dev build runs)
+/// is left alone. `None` when nothing has to change.
+pub fn migrated_run_command(
+    stored: &str,
+    current_exe: &str,
+    stored_exe_exists: bool,
+) -> Option<String> {
+    let stored_exe = run_command_exe(stored);
+    if stored_exe.eq_ignore_ascii_case(current_exe.trim_matches('"')) {
+        return None;
+    }
+    let file_name = stored_exe.rsplit(['\\', '/']).next().unwrap_or(stored_exe);
+    let legacy = file_name.eq_ignore_ascii_case(LEGACY_EXE_NAME);
+    if legacy || !stored_exe_exists {
+        Some(run_key_command(current_exe, &[STARTUP_ARG]))
+    } else {
+        None
+    }
+}
+
 /// `StartupApproved\Run` binary value: first byte even (02) = enabled,
 /// odd (03) = disabled by the user in Task Manager.
 pub fn startup_approved_is_enabled(bytes: &[u8]) -> bool {
@@ -177,6 +216,39 @@ mod imp {
         run_key_is_enabled()
     }
 
+    /// Points an existing Run value at this executable when it still starts
+    /// the pre-rename `smart-prtscr.exe` or a missing file. The value name is
+    /// unchanged, so the `StartupApproved` flag (enabled or disabled in Task
+    /// Manager) is kept as the user left it. Returns true when it rewrote it.
+    pub(crate) fn migrate_run_value_to(current_exe: &str) -> Result<bool, String> {
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let run = hkcu
+            .open_subkey_with_flags(RUN_KEY, KEY_READ | KEY_SET_VALUE)
+            .map_err(|e| e.to_string())?;
+        let Ok(stored) = run.get_value::<String, _>(RUN_VALUE_NAME) else {
+            return Ok(false);
+        };
+        let exists = std::path::Path::new(run_command_exe(&stored)).exists();
+        match migrated_run_command(&stored, current_exe, exists) {
+            Some(cmd) => {
+                run.set_value(RUN_VALUE_NAME, &cmd)
+                    .map_err(|e| e.to_string())?;
+                Ok(true)
+            }
+            None => Ok(false),
+        }
+    }
+
+    /// Startup step for installer builds (the Store build uses its
+    /// StartupTask, which survives the update by its TaskId).
+    pub fn migrate_run_value() -> Result<bool, String> {
+        if is_packaged() {
+            return Ok(false);
+        }
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        migrate_run_value_to(&exe.to_string_lossy())
+    }
+
     // ---- Public API -----------------------------------------------------------
 
     pub fn is_enabled() -> Result<bool, String> {
@@ -208,9 +280,13 @@ mod imp {
     pub fn set_enabled(_enabled: bool) -> Result<bool, String> {
         Err("Launch at startup is only supported on Windows".to_string())
     }
+
+    pub fn migrate_run_value() -> Result<bool, String> {
+        Ok(false)
+    }
 }
 
-pub use imp::{is_enabled, is_packaged, set_enabled};
+pub use imp::{is_enabled, is_packaged, migrate_run_value, set_enabled};
 
 #[cfg(test)]
 mod tests {
@@ -236,6 +312,65 @@ mod tests {
             run_key_command(r#""C:\a b\x.exe""#, &[]),
             r#""C:\a b\x.exe""#
         );
+    }
+
+    const NEW_EXE: &str = r"C:\Users\u\AppData\Local\Capture Rider\capture-rider.exe";
+
+    #[test]
+    fn run_command_exe_reads_quoted_and_unquoted_commands() {
+        assert_eq!(
+            run_command_exe(r#""C:\Program Files\Smart PrtScr\smart-prtscr.exe" --autostart"#),
+            r"C:\Program Files\Smart PrtScr\smart-prtscr.exe"
+        );
+        // tauri-plugin-autostart wrote the path unquoted, spaces included.
+        assert_eq!(
+            run_command_exe(r"C:\Program Files\Smart PrtScr\smart-prtscr.exe --autostart"),
+            r"C:\Program Files\Smart PrtScr\smart-prtscr.exe"
+        );
+        assert_eq!(run_command_exe(r"C:\a\B.EXE"), r"C:\a\B.EXE");
+    }
+
+    #[test]
+    fn run_value_of_the_old_install_is_pointed_at_the_new_executable() {
+        // Upgrade over Smart PrtScr: the old exe is gone (NSIS hook or MSI upgrade).
+        let stored = r#""C:\Users\u\AppData\Local\Smart PrtScr\smart-prtscr.exe" --autostart"#;
+        assert_eq!(
+            migrated_run_command(stored, NEW_EXE, false),
+            Some(run_key_command(NEW_EXE, &[STARTUP_ARG]))
+        );
+        // Old exe still on disk (legacy install not removed): migrate anyway,
+        // otherwise the old app starts at logon and holds the single instance.
+        assert_eq!(
+            migrated_run_command(stored, NEW_EXE, true),
+            Some(run_key_command(NEW_EXE, &[STARTUP_ARG]))
+        );
+        // Unquoted command written by tauri-plugin-autostart.
+        let unquoted = r"C:\Program Files\Smart PrtScr\smart-prtscr.exe";
+        assert_eq!(
+            migrated_run_command(unquoted, NEW_EXE, false),
+            Some(run_key_command(NEW_EXE, &[STARTUP_ARG]))
+        );
+    }
+
+    #[test]
+    fn run_value_pointing_at_a_missing_executable_is_repaired() {
+        let stored = r#""D:\Moved\Capture Rider\capture-rider.exe" --autostart"#;
+        assert_eq!(
+            migrated_run_command(stored, NEW_EXE, false),
+            Some(run_key_command(NEW_EXE, &[STARTUP_ARG]))
+        );
+    }
+
+    #[test]
+    fn run_value_is_left_alone_when_it_already_starts_a_live_capture_rider() {
+        // Already current (case-insensitive, Windows paths).
+        let current = run_key_command(&NEW_EXE.to_uppercase(), &[STARTUP_ARG]);
+        assert_eq!(migrated_run_command(&current, NEW_EXE, true), None);
+        // Another existing Capture Rider (a dev build must not steal the value
+        // from the installed app).
+        let installed = run_key_command(NEW_EXE, &[STARTUP_ARG]);
+        let dev = r"C:\src\capture-rider\target\debug\capture-rider.exe";
+        assert_eq!(migrated_run_command(&installed, dev, true), None);
     }
 
     #[test]
@@ -280,6 +415,52 @@ mod tests {
         assert!(!imp::run_key_set(false).unwrap());
         assert!(run.get_value::<String, _>(RUN_VALUE_NAME).is_err());
         assert!(!imp::run_key_is_enabled().unwrap());
+    }
+
+    /// Real registry migration of a pre-rename Run value, keeping a "disabled
+    /// in Task Manager" flag. Writes then removes the `smart-prtscr` values.
+    /// Run explicitly: `cargo test --lib -- --ignored run_value_migration`
+    #[cfg(target_os = "windows")]
+    #[test]
+    #[ignore = "modifies HKCU Run of the current user"]
+    fn run_value_migration_on_this_machine() {
+        use winreg::enums::{HKEY_CURRENT_USER, KEY_ALL_ACCESS};
+        use winreg::{RegKey, RegValue};
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let run = hkcu
+            .open_subkey_with_flags("Software\\Microsoft\\Windows\\CurrentVersion\\Run", KEY_ALL_ACCESS)
+            .unwrap();
+        assert!(
+            run.get_value::<String, _>(RUN_VALUE_NAME).is_err(),
+            "precondition: no existing '{}' Run value",
+            RUN_VALUE_NAME
+        );
+        let (approved, _) = hkcu
+            .create_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run")
+            .unwrap();
+        let disabled = vec![0x03u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+        let old = r#""C:\Users\u\AppData\Local\Smart PrtScr\smart-prtscr.exe" --autostart"#;
+        run.set_value(RUN_VALUE_NAME, &old).unwrap();
+        approved
+            .set_raw_value(
+                RUN_VALUE_NAME,
+                &RegValue { vtype: winreg::enums::RegType::REG_BINARY, bytes: disabled.clone() },
+            )
+            .unwrap();
+
+        let exe = r"C:\Users\u\AppData\Local\Capture Rider\capture-rider.exe";
+        let migrated = imp::migrate_run_value_to(exe);
+        let value: Result<String, _> = run.get_value(RUN_VALUE_NAME);
+        let flag = approved.get_raw_value(RUN_VALUE_NAME).map(|v| v.bytes);
+        let again = imp::migrate_run_value_to(exe);
+        let _ = run.delete_value(RUN_VALUE_NAME);
+        let _ = approved.delete_value(RUN_VALUE_NAME);
+
+        assert!(migrated.unwrap());
+        assert_eq!(value.unwrap(), run_key_command(exe, &[STARTUP_ARG]));
+        assert_eq!(flag.unwrap(), disabled, "the Task Manager choice is kept");
+        assert!(!again.unwrap(), "a migrated value is left alone");
     }
 
     #[test]
