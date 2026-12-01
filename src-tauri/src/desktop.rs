@@ -172,8 +172,9 @@ pub fn monitor_at(monitors: &[MonitorRegion], x: f64, y: f64) -> Option<usize> {
     })
 }
 
-/// Monitor (virtual-screen coordinates) on which the options dialog should
-/// appear: the one containing the centre of the selection.
+/// Monitor (virtual-screen coordinates) holding the centre of the selection.
+// Used again by the confirmation toast (next step).
+#[allow(dead_code)]
 pub fn monitor_for_selection(
     desktop: &Rect,
     monitors: &[MonitorRegion],
@@ -285,7 +286,7 @@ mod tests {
     }
 
     #[test]
-    fn dialog_goes_to_the_monitor_holding_the_selection() {
+    fn the_monitor_holding_the_selection_is_found() {
         // Composed desktop starting at (-1920, -200): secondary on the left.
         let desktop = Rect::new(-1920, -200, 1920 + 2560, 1440 + 200);
         let monitors = vec![

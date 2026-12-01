@@ -538,8 +538,8 @@ async fn get_save_path(app: AppHandle) -> Result<String, String> {
 
 #[tauri::command]
 async fn set_save_path(app: AppHandle) -> Result<Option<String>, String> {
-    // Get the appropriate parent window (filename-dialog during capture, main otherwise)
-    let parent_window = app.get_webview_window("filename-dialog")
+    // Parent: the capture overlay (always on top) during a capture, else the settings.
+    let parent_window = app.get_webview_window("selection")
         .or_else(|| app.get_webview_window("main"));
 
     // Open folder picker dialog (blocking)
@@ -752,8 +752,7 @@ async fn process_selection(
     });
     drop(pending); // Release lock
 
-    // filename-dialog is already open (opened simultaneously with selection window)
-    // Save will be triggered from the dialog
+    // Saved or copied next by the overlay (save_screenshot / copy_to_clipboard_only).
 
     Ok(())
 }
@@ -904,44 +903,6 @@ async fn cancel_screenshot(state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
-/// Open the options dialog, centred on `monitor` (virtual-screen physical
-/// coordinates) when given, otherwise on the primary monitor.
-fn open_filename_dialog<R: Runtime>(app: &AppHandle<R>, monitor: Option<Rect>) -> Result<(), String> {
-    println!("[LOG] {} open_filename_dialog called", Local::now().format("%H:%M:%S%.3f"));
-    let existing = app.get_webview_window("filename-dialog");
-    if existing.is_some() {
-        return Ok(());
-    }
-
-    let icon_bytes = include_bytes!("../icons/32x32.png");
-    let icon = Image::from_bytes(icon_bytes).map_err(|e| e.to_string())?;
-
-    let dialog = WebviewWindowBuilder::new(app, "filename-dialog", WebviewUrl::App("filename-dialog.html".into()))
-        .title("Smart PrtScr - Options")
-        .icon(icon).map_err(|e| e.to_string())?
-        .inner_size(480.0, 400.0)
-        .resizable(true)
-        .decorations(false)
-        .always_on_top(true)
-        .center()
-        .visible(false)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    if let Some(m) = monitor {
-        let size = dialog.outer_size().map_err(|e| e.to_string())?;
-        let x = m.x + (m.width as i32 - size.width as i32) / 2;
-        let y = m.y + (m.height as i32 - size.height as i32) / 2;
-        dialog
-            .set_position(tauri::PhysicalPosition::new(x, y))
-            .map_err(|e| e.to_string())?;
-    }
-    dialog.show().map_err(|e| e.to_string())?;
-    dialog.set_focus().map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
 /// Capture every connected monitor and compose them into one image covering
 /// the whole virtual desktop.
 fn capture_desktop() -> Result<desktop::ComposedDesktop, String> {
@@ -1056,44 +1017,20 @@ fn create_selection_window<R: Runtime>(app: &AppHandle<R>, bounds: Rect) -> Resu
         .map_err(|e| e.to_string())?;
     place_window(&window, bounds)?;
 
-    // The options dialog is NOT opened here: it appears once the user has
-    // selected a zone (on_selection_ready).
     Ok(())
 }
 
-/// Called each time the user selects / moves / resizes the zone. The first
-/// call opens the options dialog; later calls update it.
-fn on_selection_ready<R: Runtime>(app: &AppHandle<R>, bounds: SelectionBounds) -> Result<(), String> {
-    {
-        let state = app.state::<AppState>();
-        *state.selection_bounds.lock().unwrap() = Some(bounds.clone());
-    }
-    if app.get_webview_window("filename-dialog").is_none() {
-        // The dialog reads the stored bounds at startup (get_selection_bounds).
-        open_filename_dialog(app, dialog_monitor(app, &bounds))?;
-    } else {
-        let _ = app.emit_to("filename-dialog", "selection-bounds-changed", bounds);
-    }
-    Ok(())
-}
-
-/// Monitor holding the centre of the selection (virtual-screen coordinates).
-fn dialog_monitor<R: Runtime>(app: &AppHandle<R>, bounds: &SelectionBounds) -> Option<Rect> {
+/// Called each time the user selects, moves or resizes the zone: the backend
+/// keeps it (the confirmation toast goes to the monitor holding it).
+fn on_selection_ready<R: Runtime>(app: &AppHandle<R>, bounds: SelectionBounds) {
     let state = app.state::<AppState>();
-    let desktop = (*state.desktop_bounds.lock().unwrap())?;
-    let monitors = state.monitors.lock().unwrap();
-    let crop = bounds.to_image_rect(desktop.width, desktop.height)?;
-    desktop::monitor_for_selection(&desktop, &monitors, crop)
+    *state.selection_bounds.lock().unwrap() = Some(bounds);
 }
 
 #[tauri::command]
 async fn selection_ready(app: AppHandle, bounds: SelectionBounds) -> Result<(), String> {
-    on_selection_ready(&app, bounds)
-}
-
-#[tauri::command]
-async fn get_selection_bounds(state: State<'_, AppState>) -> Result<Option<SelectionBounds>, String> {
-    Ok(state.selection_bounds.lock().unwrap().clone())
+    on_selection_ready(&app, bounds);
+    Ok(())
 }
 
 /// Logical size of the settings window: 880 x 660 as designed, shrunk to fit
@@ -1248,18 +1185,6 @@ async fn show_selection_window(app: AppHandle, state: State<'_, AppState>) -> Re
         }
         window.set_focus().map_err(|e| e.to_string())?;
     }
-    // Bring filename-dialog to front after selection window is shown
-    if let Some(dialog) = app.get_webview_window("filename-dialog") {
-        dialog.set_focus().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-#[tauri::command]
-async fn focus_dialog(app: AppHandle) -> Result<(), String> {
-    if let Some(dialog) = app.get_webview_window("filename-dialog") {
-        dialog.set_focus().map_err(|e| e.to_string())?;
-    }
     Ok(())
 }
 
@@ -1320,9 +1245,7 @@ pub fn run() {
             open_folder,
             log_message,
             show_selection_window,
-            focus_dialog,
             selection_ready,
-            get_selection_bounds,
         ])
         .setup(|app| {
             // Setup system tray
@@ -1470,16 +1393,12 @@ mod tests {
     }
 
     #[test]
-    fn options_dialog_appears_only_after_the_zone_is_selected() {
+    fn selecting_a_zone_stores_it_and_opens_no_other_window() {
         let app = mock_app();
         let handle = app.handle();
 
         create_selection_window(handle, Rect::new(0, 0, 1920, 1080)).unwrap();
         assert!(handle.get_webview_window("selection").is_some());
-        assert!(
-            handle.get_webview_window("filename-dialog").is_none(),
-            "options dialog must not be open while the user is still selecting the zone"
-        );
 
         let bounds = SelectionBounds {
             x: 10.0,
@@ -1489,8 +1408,9 @@ mod tests {
             viewport_width: 1920.0,
             viewport_height: 1080.0,
         };
-        on_selection_ready(handle, bounds).unwrap();
-        assert!(handle.get_webview_window("filename-dialog").is_some());
+        on_selection_ready(handle, bounds);
+        // The capture options live in the overlay: no second window any more.
+        assert_eq!(handle.webview_windows().len(), 1);
         let stored = handle.state::<AppState>().selection_bounds.lock().unwrap().clone();
         assert_eq!(stored.map(|b| (b.x, b.y, b.width, b.height)), Some((10.0, 20.0, 300.0, 200.0)));
     }
