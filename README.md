@@ -1,56 +1,111 @@
+<div align="center">
+
+<img src="docs/screenshots/hero.webp" alt="Capture Rider: press PrtScr, draw a zone, it's saved and timestamped" width="100%">
+
 # Capture Rider
 
-Formerly **Smart PrtScr**.
+**Press PrtScr. Draw a zone. It's saved, timestamped.**<br>
+The quiet screenshot tool for Windows: it waits in the notification area, captures any zone of any screen, and stamps the date and time on the image if you want it to. Free, open source, no telemetry.
 
-A lightweight screenshot tool for Windows with real-time timestamp preview, multi-monitor support, and system tray integration.
+<sub>Formerly **Smart PrtScr**: same app, new name and new interface. Existing installs update in place.</sub>
+
+<a href="https://apps.microsoft.com/detail/9N6Q62L5FZQF"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="52"></a>
+
+[![Latest release](https://img.shields.io/github/v/release/pleymor/Smart-PrtScr?style=flat-square&label=Download&color=2f55d4)](https://github.com/pleymor/Smart-PrtScr/releases/latest)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1e1823?style=flat-square)
+[![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%20v2%20%2B%20Rust-1e1823?style=flat-square)](https://tauri.app)
+![License: ISC](https://img.shields.io/badge/license-ISC-1e1823?style=flat-square)
+
+</div>
+
+---
 
 ## Features
 
-- **Capture in place**: Draw a zone on any screen, resize it with its handles; only the outside of the zone is dimmed, so the zone keeps its true colours
-- **Action bar on the zone**: Annuler, Copier and Enregistrer sit next to the zone, with Échap, Ctrl+C and Entrée
-- **Options de la capture**: A sheet docked to the screen edge for the file name, format, folder and timestamp of this capture, with a live preview on the zone
-- **Real-time Timestamp Preview**: The banner is previewed as it will be saved (same text, size, position and colours; bold, italic and underline show in the preview only, the saved file uses plain text)
-- **Multi-monitor Support**: The selection covers every connected screen (any arrangement, resolution or scaling), and a selection can span several screens; the bars, the sheet and the confirmation go to the screen that holds the zone
-- **Confirmation after a capture**: A small notification at the screen corner with Ouvrir and Afficher dans le dossier (can be turned off); clipboard errors show there, with Réessayer la copie
-- **Customizable Timestamp**: Banner (dark/light) or overlay mode, position, font size, color, alignment, and text styles
-- **Settings window**: Général, Enregistrement, Horodatage and À propos, with a light, dark or automatic theme
-- **System Tray**: Runs quietly in the background with quick access menu
-- **Auto-start**: Optional launch at Windows startup (Microsoft Store build: a Windows startup task, also visible in Task Manager > Startup apps; installer build: a `HKCU\...\Run` entry)
-- **Configurable Output**: PNG or JPEG format, custom save folder
+### Capture in place
 
-## Demo
+Press `PrintScreen` and the whole desktop freezes under an overlay. Draw a zone on any screen, then move it or resize it with its handles: only the outside is dimmed, so the zone keeps its true colours, and a badge shows its size in pixels. A simple click selects the whole screen under the cursor.
 
-[![Demo Video](https://img.youtube.com/vi/dIJptb2p3BU/maxresdefault.jpg)](https://www.youtube.com/watch?v=dIJptb2p3BU)
+The **action bar** sits on the zone: **Annuler** (`Échap`), **Copier** (`Ctrl+C`) and **Enregistrer** (`Entrée`), plus the timestamp toggle and **Options**. The keys work anywhere on the overlay.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/capture-dark.webp">
+  <img src="docs/screenshots/capture-light.webp" alt="Capture overlay: a zone drawn over a dashboard, with its size badge, the timestamp banner previewed at the bottom and the action bar with Annuler, Copier and Enregistrer">
+</picture>
+
+### Options for this capture
+
+**Options** opens a sheet docked to the screen edge away from the zone: file name, PNG or JPEG, folder, and the timestamp of this capture (display, position, alignment, size, style, colour). The zone stays editable next to it and every change is previewed on it live. `Échap` closes the sheet first, then cancels the capture.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/options-dark.webp">
+  <img src="docs/screenshots/options-light.webp" alt="Options de la capture sheet on the left of the screen, next to the selected zone: name, format, folder and timestamp options">
+</picture>
+
+### A timestamp you can trust
+
+The date and time banner is previewed on the zone exactly as it will be saved: same text, size, position and colours. Dark or light banner, or text over the image; top or bottom; left, centre or right; 8 to 72 px; nine colours. (Bold, italic and underline show in the preview only; the saved file uses plain text.)
+
+### Confirmation, then out of the way
+
+After a save, a small notification at the screen corner shows a thumbnail with **Ouvrir** and **Afficher dans le dossier**. It can be turned off (the saved file is then shown in Explorer). Clipboard errors show there too, with **Réessayer la copie**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/toast-dark.webp">
+  <img src="docs/screenshots/toast-light.webp" alt="Capture enregistrée notification at the bottom right corner of the screen, above the taskbar, with a thumbnail and the Ouvrir and Afficher dans le dossier buttons">
+</picture>
+
+### Settings, light or dark
+
+One window with four pages: **Général**, **Enregistrement**, **Horodatage** and **À propos**. Every option applies at once. The theme follows Windows (**Auto**) or stays **Clair** or **Sombre**, and the capture overlay, the sheet and the notification follow it too.
+
+![Settings window, Général page, in the light theme in front of the same page in the dark theme](docs/screenshots/settings-general.webp)
+
+![Horodatage page in the dark theme, with its live preview, in front of the Enregistrement page in the light theme](docs/screenshots/settings-timestamp.webp)
+
+### Lives in the notification area
+
+- **Tray icon**: left-click to capture, right-click for **Capturer**, **Ouvrir le dossier des captures**, **Réglages…** and **Quitter Capture Rider**
+- **PrtScr hotkey**: `PrintScreen` captures; Capture Rider can reserve the key so the Windows Snipping Tool no longer takes it (Windows restart required). `Win+Shift+PrintScreen` also works in full-screen games
+- **Launch at Windows startup**, optional (Microsoft Store build: a Windows startup task, also listed in Task Manager > Startup apps; installer build: a `HKCU\...\Run` entry)
+- **Multi-monitor**: the overlay covers every connected screen, whatever their arrangement, resolution or scaling, and a zone can span several screens; the bar, the sheet and the notification go to the screen that holds the zone
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tray-dark.webp">
+  <img src="docs/screenshots/tray-light.webp" alt="Tray menu above the Capture Rider icon in the taskbar: Capturer (Impr), Ouvrir le dossier des captures, Réglages…, Quitter Capture Rider">
+</picture>
+
+<sub>Screenshots are renders of the real interface (`src/`) over a fictional desktop, regenerated with `scripts/readme-screenshots/`. Pictures follow your GitHub theme; the settings pictures show both themes.</sub>
+
+---
 
 ## Installation
 
-### Option 1: Microsoft Store (Recommended)
+### Microsoft Store (recommended)
 
-Install **Capture Rider** from the Microsoft Store: updates are automatic (an installed Smart PrtScr updates to Capture Rider in place).
+**[Get Capture Rider from the Microsoft Store](https://apps.microsoft.com/detail/9N6Q62L5FZQF)**: updates are automatic, and an installed Smart PrtScr updates to Capture Rider in place.
 
-### Option 2: Installer or portable exe
+### Installer or portable exe
 
 From the [latest GitHub release](https://github.com/pleymor/Smart-PrtScr/releases/latest):
 
 - `capture-rider-<version>-win-x64-setup.exe`: installer (starts the app once installed; over Smart PrtScr, it closes Smart PrtScr and removes its old install, keeping settings, saved folder and launch at startup)
 - `capture-rider-portable-<version>-win-x64.exe`: portable, place it anywhere and double-click it (needs the Microsoft Edge WebView2 runtime, preinstalled on Windows 11)
 
-### Option 3: Build from Source
+For v2.0.4: `capture-rider-2.0.4-win-x64-setup.exe`, `capture-rider-portable-2.0.4-win-x64.exe`, and `capture-rider-2.0.4-win-x64.msix` (the Store package).
+
+### Build from source
 
 ```bash
-# Install dependencies
-npm install
-
-# Run in development mode
-npm run tauri:dev
-
-# Build for production
-npm run tauri:build
+npm install          # install dependencies
+npm run tauri:dev    # run in development mode
+npm run tauri:build  # build for production
+npm test             # front-end tests (node --test)
 ```
 
 ## Usage
 
-### Keyboard Shortcuts
+### Keyboard shortcuts
 
 | Shortcut | Action |
 |----------|--------|
@@ -60,7 +115,7 @@ npm run tauri:build
 | `Ctrl+C` | Copy the capture to the clipboard without saving |
 | `Escape` | Close the options sheet, then cancel the capture |
 
-### Capture Workflow
+### Capture workflow
 
 1. Press `PrintScreen` (or left-click the tray icon, or **Capturer** in the settings) to start a capture
 2. Draw a rectangle on any screen to select the area (a simple click selects the whole screen under the cursor)
@@ -69,28 +124,18 @@ npm run tauri:build
 5. **Options** on the action bar opens the sheet with the file name, format, folder and timestamp options for this capture
 6. After saving, a notification at the screen corner offers **Ouvrir** and **Afficher dans le dossier**
 
-### System Tray
-
-Left-click the tray icon to start a capture.
-
-Right-click the tray icon to:
-- Start a capture (**Capturer**)
-- Open the screenshots folder
-- Open the settings (**Réglages…**)
-- Quit the application
-
-## Timestamp Options
+### Timestamp options
 
 | Option | Values |
 |--------|--------|
-| Type | Banner Dark, Banner Light, Overlay |
+| Display | Dark banner, Light banner, Over the image |
 | Position | Top, Bottom |
-| Font Size | 8-72px |
-| Text Color | White, Black, Gray, Red, Green, Blue, Yellow, Cyan, Magenta |
-| Alignment | Left, Center, Right |
-| Style | Bold, Italic, Underline |
+| Font size | 8-72 px |
+| Text colour | White, Black, Grey, Red, Green, Blue, Yellow, Cyan, Magenta |
+| Alignment | Left, Centre, Right |
+| Style | Bold, Italic, Underline (preview only) |
 
-## Configuration
+### Settings
 
 The settings window (tray menu > **Réglages…**) has four pages:
 
@@ -99,9 +144,13 @@ The settings window (tray menu > **Réglages…**) has four pages:
 - **Horodatage**: the timestamp options with a live preview
 - **À propos**: version, privacy policy, licences and source code
 
+![À propos page in the dark theme in front of the same page in the light theme](docs/screenshots/settings-about.webp)
+
 File names are generated from the date and time (`2026-12-01T10-24-03_capture.png`); a custom name can be typed in the capture options.
 
-The display typeface, Bricolage Grotesque, is bundled under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`).
+## Privacy
+
+Capture Rider collects nothing: no account, no analytics, no telemetry, no network connection. Screenshots are saved only in the folder you choose (and copied to the clipboard if you enable it). See [PRIVACY.md](PRIVACY.md).
 
 ## Renamed from Smart PrtScr
 
@@ -130,7 +179,7 @@ GitHub > **Actions** > **Bump & Release** > **Run workflow**, choose `patch`, `m
 (`gh workflow run bump.yml -f bump=patch`). The single Windows job (`.github/workflows/bump.yml`):
 
 1. computes the next version from the latest `vX.Y.Z` tag, or from `tauri.conf.json`
-   when it is higher (the first run goes from 2.0.3 to 2.0.4) (`scripts/release/next-version.sh`);
+   when it is higher (the first run went from 2.0.3 to 2.0.4) (`scripts/release/next-version.sh`);
 2. stamps it into `tauri.conf.json` and `Cargo.toml` (`scripts/release/set-version.sh`), builds the app
    (`npm run tauri build -- --bundles nsis`) and the MSIX (`build-msix.ps1 -SkipBuild -Version X.Y.Z`);
 3. pushes the tag and creates the GitHub release with generated notes and three assets:
@@ -189,16 +238,19 @@ Prerequisites: [Windows SDK](https://developer.microsoft.com/windows/downloads/w
 For local testing, sign the MSIX with a self-signed certificate whose subject matches the
 manifest publisher, e.g. `signtool sign /fd SHA256 /a /f cert.pfx /p password .\msix-output\CaptureRider_*.msix`.
 
-## Tech Stack
+## Tech stack
 
-- **Tauri v2**: Lightweight desktop application framework
-- **Rust**: Backend for screen capture and image processing
-- **HTML/CSS/JS**: Simple frontend UI
+- **Tauri v2**: lightweight desktop application framework
+- **Rust**: screen capture, timestamp drawing and image encoding
+- **HTML/CSS/JS**: the overlay, the options sheet, the notification and the settings window, with no front-end framework
 
-## License
+## Licences
 
-ISC
+- Capture Rider: ISC (see `package.json`)
+- Bricolage Grotesque, the display typeface (titles, app name), is bundled under the SIL Open Font License 1.1: `src/fonts/OFL.txt`
+- Interface text uses Segoe UI Variable, the Windows system font; it is not bundled
+- **À propos** > **Licences** shows the font licence in the app; the Rust and npm dependencies keep their own licences (`src-tauri/Cargo.toml`, `package.json`)
 
 ## Contributing
 
-Contributions are welcome! Feel free to open an issue or submit a pull request.
+Contributions are welcome! Feel free to open an issue or submit a pull request. Run `npm test` before opening one.
