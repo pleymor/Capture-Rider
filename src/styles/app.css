@@ -105,7 +105,6 @@ input { font: inherit; color: inherit; }
 .rail .go:hover { background: var(--brand-hover); }
 .rail .go small { font-size: 10px; font-weight: 600; opacity: .8; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; line-height: 14px; }
 .rail .tool { height: 56px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--frame-muted); font-size: 12px; line-height: 14px; position: relative; text-align: center; }
-.rail .tool.tall { height: 64px; }
 .rail .tool:hover { color: var(--frame-text); }
 .rail .tool[aria-current="page"] { background: var(--frame-raised); color: var(--frame-text); }
 .rail .tool[aria-current="page"]::before { content: ""; position: absolute; left: -8px; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--brand-on-frame); }
@@ -190,7 +189,7 @@ input { font: inherit; color: inherit; }
 .note.err { color: var(--danger); }
 .ctl-grid { display: grid; grid-template-columns: 96px 1fr; gap: 12px 14px; align-items: center; }
 .ctl-grid > .lbl { color: var(--muted); font-size: 13px; }
-.ctl-grid > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ctl-grid > .row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .ctl-grid.off > :not(.keep) { opacity: .45; pointer-events: none; }
 
 /* ── Preview card (timestamp settings) ──────────────────────────────────── */

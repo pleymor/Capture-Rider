@@ -197,6 +197,10 @@ mod imp {
 
 #[cfg(not(target_os = "windows"))]
 mod imp {
+    pub fn is_packaged() -> bool {
+        false
+    }
+
     pub fn is_enabled() -> Result<bool, String> {
         Ok(false)
     }
@@ -206,7 +210,7 @@ mod imp {
     }
 }
 
-pub use imp::{is_enabled, set_enabled};
+pub use imp::{is_enabled, is_packaged, set_enabled};
 
 #[cfg(test)]
 mod tests {
