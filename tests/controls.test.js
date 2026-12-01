@@ -24,3 +24,25 @@ test('a stepper keeps its value within bounds', () => {
   assert.equal(C.stepValue(8, -1, 8, 72), 8);
   assert.equal(C.stepValue(NaN, 1, 8, 72), 8);
 });
+
+test('the focus trap ignores controls inside an inert part of the container', () => {
+  const el = (name, inert = false) => ({
+    name, disabled: false, offsetParent: {}, tabIndex: 0, focused: false,
+    closest: (sel) => (sel === '[inert]' && inert ? {} : null),
+    focus() { this.focused = true; },
+  });
+  const close = el('close');
+  const toggle = el('timestamp switch');
+  const swatch = el('colour swatch', true); // the grid is inert while the timestamp is off
+  const container = { querySelectorAll: () => [close, toggle, swatch] };
+  const prev = global.document;
+  global.document = { activeElement: toggle };
+  let prevented = false;
+  try {
+    C.trapFocus(container, { key: 'Tab', shiftKey: false, preventDefault: () => { prevented = true; } });
+  } finally {
+    global.document = prev;
+  }
+  assert.ok(prevented, 'Tab on the last reachable control stays in the sheet');
+  assert.ok(close.focused, 'and wraps to the first one');
+});

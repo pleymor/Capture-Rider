@@ -137,7 +137,7 @@
   function trapFocus(container, e) {
     if (e.key !== 'Tab') return;
     const f = Array.from(container.querySelectorAll('button, input, [tabindex="0"]'))
-      .filter((x) => !x.disabled && x.offsetParent !== null && x.tabIndex >= 0);
+      .filter((x) => !x.disabled && x.offsetParent !== null && x.tabIndex >= 0 && !x.closest('[inert]'));
     if (!f.length) return;
     const first = f[0];
     const last = f[f.length - 1];
