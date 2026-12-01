@@ -12,8 +12,10 @@
   const box = $('toast');
   let timer = null;
   let hovered = false;
+  let shownId = null;
 
-  const close = () => invoke('close_toast');
+  // Closes this toast only: a newer one that replaced it meanwhile stays.
+  const close = () => invoke('close_toast', { id: shownId });
 
   function schedule(content) {
     clearTimeout(timer);
@@ -51,6 +53,7 @@
 
   function render(info) {
     const c = ToastContent.toastContent(info);
+    shownId = info.id == null ? null : info.id;
     box.hidden = false;
     box.classList.toggle('err', c.error);
     // Re-attach the role so the change is announced.

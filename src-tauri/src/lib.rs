@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Cursor;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::env;
 use tauri::{
@@ -279,11 +279,38 @@ pub struct LastCapture {
 /// Content of the confirmation toast (see src/ui/toast-content.js).
 #[derive(Clone, Serialize, Debug, PartialEq)]
 pub struct ToastInfo {
+    /// New for every toast, so closing an old one never closes a newer one.
+    pub id: u64,
     /// "saved", "clipboard-error" or "copied".
     pub kind: String,
     pub path: Option<String>,
     pub filename: Option<String>,
     pub copied: bool,
+}
+
+static NEXT_TOAST_ID: AtomicU64 = AtomicU64::new(1);
+
+fn next_toast_id() -> u64 {
+    NEXT_TOAST_ID.fetch_add(1, Ordering::Relaxed)
+}
+
+/// `close_toast` from the page closes the toast only if it is still the one
+/// the page shows (`requested`), or if the page does not say which.
+fn toast_close_applies(current: Option<u64>, requested: Option<u64>) -> bool {
+    match (current, requested) {
+        (Some(c), Some(r)) => c == r,
+        _ => true,
+    }
+}
+
+/// Pixels kept after a save: only what "Réessayer la copie" needs, so a large
+/// capture is not held in memory for the app's lifetime.
+fn pixels_for_retry(clipboard: ClipboardOutcome, rgba: Vec<u8>) -> Vec<u8> {
+    if clipboard == ClipboardOutcome::Failed {
+        rgba
+    } else {
+        Vec::new()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -302,6 +329,7 @@ fn toast_after_save(path: &str, filename: &str, clipboard: ClipboardOutcome, con
         (_, false) => return None,
     };
     Some(ToastInfo {
+        id: next_toast_id(),
         kind: kind.to_string(),
         path: Some(path.to_string()),
         filename: Some(filename.to_string()),
@@ -310,7 +338,7 @@ fn toast_after_save(path: &str, filename: &str, clipboard: ClipboardOutcome, con
 }
 
 fn toast_after_copy(confirm: bool) -> Option<ToastInfo> {
-    confirm.then(|| ToastInfo { kind: "copied".to_string(), path: None, filename: None, copied: true })
+    confirm.then(|| ToastInfo { id: next_toast_id(), kind: "copied".to_string(), path: None, filename: None, copied: true })
 }
 
 /// Without the toast, the saved file is shown in Explorer, as before.
@@ -1005,7 +1033,7 @@ async fn save_screenshot(
 
     *state.last_capture.lock().unwrap() = Some(LastCapture {
         path: full_path_str.clone(),
-        rgba: processed.rgba_pixels,
+        rgba: pixels_for_retry(clipboard, processed.rgba_pixels),
         width: processed.width,
         height: processed.height,
     });
@@ -1182,8 +1210,18 @@ async fn fit_toast(app: AppHandle, state: State<'_, AppState>, height: f64) -> R
 }
 
 #[tauri::command]
-async fn close_toast(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    *state.toast.lock().unwrap() = None;
+async fn close_toast(app: AppHandle, state: State<'_, AppState>, id: Option<u64>) -> Result<(), String> {
+    {
+        let mut toast = state.toast.lock().unwrap();
+        if !toast_close_applies(toast.as_ref().map(|t| t.id), id) {
+            return Ok(());
+        }
+        *toast = None;
+    }
+    // The retry pixels are not needed once the toast is gone.
+    if let Some(last) = state.last_capture.lock().unwrap().as_mut() {
+        last.rgba = Vec::new();
+    }
     if let Some(window) = app.get_webview_window("toast") {
         window.close().map_err(|e| e.to_string())?;
     }
@@ -1232,6 +1270,9 @@ async fn retry_clipboard_copy(app: AppHandle, state: State<'_, AppState>) -> Res
     let (pixels, width, height, path) = {
         let last = state.last_capture.lock().unwrap();
         let c = last.as_ref().ok_or("Aucune capture enregistrée")?;
+        if c.rgba.is_empty() {
+            return Err("Plus rien à copier : refaites la capture.".to_string());
+        }
         (c.rgba.clone(), c.width, c.height, c.path.clone())
     };
     copy_rgba_to_clipboard(pixels, width, height)
@@ -1240,8 +1281,11 @@ async fn retry_clipboard_copy(app: AppHandle, state: State<'_, AppState>) -> Res
         .file_name()
         .map(|f| f.to_string_lossy().to_string())
         .unwrap_or_default();
-    let info = ToastInfo { kind: "saved".to_string(), path: Some(path), filename: Some(filename), copied: true };
+    let info = ToastInfo { id: next_toast_id(), kind: "saved".to_string(), path: Some(path), filename: Some(filename), copied: true };
     *state.toast.lock().unwrap() = Some(info.clone());
+    if let Some(last) = state.last_capture.lock().unwrap().as_mut() {
+        last.rgba = Vec::new();
+    }
     app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string())
 }
 
@@ -1829,6 +1873,31 @@ mod tests {
         let toast = toast_after_save("a.png", "a.png", ClipboardOutcome::Failed, false).unwrap();
         assert_eq!(toast.kind, "clipboard-error");
         assert_eq!(toast_after_save("a.png", "a.png", ClipboardOutcome::Failed, true).unwrap().kind, "clipboard-error");
+    }
+
+    #[test]
+    fn the_capture_pixels_are_kept_only_to_retry_a_failed_copy() {
+        let rgba = vec![1u8; 16];
+        assert_eq!(pixels_for_retry(ClipboardOutcome::Failed, rgba.clone()), rgba);
+        assert!(pixels_for_retry(ClipboardOutcome::Copied, rgba.clone()).is_empty());
+        assert!(pixels_for_retry(ClipboardOutcome::Disabled, rgba).is_empty());
+    }
+
+    #[test]
+    fn closing_an_old_toast_does_not_close_a_newer_one() {
+        // The page asks to close toast 3 while toast 4 has just replaced it.
+        assert!(!toast_close_applies(Some(4), Some(3)));
+        assert!(toast_close_applies(Some(4), Some(4)));
+        assert!(toast_close_applies(None, Some(3)));
+        // A page that does not know its toast id closes whatever is shown.
+        assert!(toast_close_applies(Some(4), None));
+    }
+
+    #[test]
+    fn every_toast_gets_a_new_id() {
+        let a = toast_after_copy(true).unwrap().id;
+        let b = toast_after_copy(true).unwrap().id;
+        assert_ne!(a, b);
     }
 
     #[test]
