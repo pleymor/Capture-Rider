@@ -69,12 +69,12 @@ jobs:
         shell: bash
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          cp "src-tauri/target/release/smart-prtscr.exe" \
-             "smart-prtscr-portable-${VERSION}-win-x64.exe"
-          cp "src-tauri/target/release/bundle/nsis/Smart PrtScr_${VERSION}_x64-setup.exe" \
-             "smart-prtscr-${VERSION}-win-x64-setup.exe"
-          cp "msix-output/SmartPrtScr_${VERSION}.0_x64.msix" \
-             "smart-prtscr-${VERSION}-win-x64.msix"
+          cp "src-tauri/target/release/capture-rider.exe" \
+             "capture-rider-portable-${VERSION}-win-x64.exe"
+          cp "src-tauri/target/release/bundle/nsis/Capture Rider_${VERSION}_x64-setup.exe" \
+             "capture-rider-${VERSION}-win-x64-setup.exe"
+          cp "msix-output/CaptureRider_${VERSION}.0_x64.msix" \
+             "capture-rider-${VERSION}-win-x64.msix"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -82,8 +82,8 @@ jobs:
           name: ${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            smart-prtscr-portable-${{ steps.version.outputs.version }}-win-x64.exe
-            smart-prtscr-${{ steps.version.outputs.version }}-win-x64-setup.exe
-            smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix
+            capture-rider-portable-${{ steps.version.outputs.version }}-win-x64.exe
+            capture-rider-${{ steps.version.outputs.version }}-win-x64-setup.exe
+            capture-rider-${{ steps.version.outputs.version }}-win-x64.msix
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
