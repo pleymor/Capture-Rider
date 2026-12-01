@@ -7,11 +7,12 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Cursor;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::env;
 use tauri::{
     image::Image,
-    menu::{MenuBuilder, MenuItemBuilder},
+    menu::{IconMenuItemBuilder, MenuBuilder},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Listener, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder,
 };
@@ -142,6 +143,101 @@ fn tray_click_action(button: MouseButton, state: MouseButtonState) -> Option<Tra
         (MouseButton::Left, MouseButtonState::Up) => Some(TrayClickAction::StartCapture),
         _ => None,
     }
+}
+
+/// One entry of the tray menu (None in TRAY_MENU is a separator).
+pub struct TrayEntry {
+    pub id: &'static str,
+    /// Text after a tab is drawn by Windows as the shortcut column; it is
+    /// only a hint (the shortcut itself is the global hotkey).
+    pub label: &'static str,
+    pub icon: &'static str,
+}
+
+/// Capturer first with its shortcut, then the folder, the settings and Quitter.
+pub const TRAY_MENU: [Option<TrayEntry>; 6] = [
+    Some(TrayEntry { id: "capture", label: "Capturer\tImpr", icon: "capture" }),
+    Some(TrayEntry { id: "folder", label: "Ouvrir le dossier des captures", icon: "folder" }),
+    None,
+    Some(TrayEntry { id: "open", label: "Réglages…", icon: "general" }),
+    None,
+    Some(TrayEntry { id: "quit", label: "Quitter Smart PrtScr", icon: "quit" }),
+];
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+enum TrayIconTheme {
+    Light,
+    Dark,
+}
+
+/// Menu icon colours for the Windows app theme (`AppsUseLightTheme`:
+/// 1 light, 0 dark; missing on old Windows, whose menus are light).
+fn tray_icon_theme(apps_use_light_theme: Option<u32>) -> TrayIconTheme {
+    match apps_use_light_theme {
+        Some(0) => TrayIconTheme::Dark,
+        _ => TrayIconTheme::Light,
+    }
+}
+
+static TRAY_THEME_IS_DARK: AtomicBool = AtomicBool::new(false);
+
+fn current_tray_icon_theme() -> TrayIconTheme {
+    #[cfg(target_os = "windows")]
+    let value = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")
+        .and_then(|key| key.get_value::<u32, _>("AppsUseLightTheme"))
+        .ok();
+    #[cfg(not(target_os = "windows"))]
+    let value = None;
+    tray_icon_theme(value)
+}
+
+/// Menu icon size in pixels: 16 px scaled to the screen, 16 to 32.
+fn tray_icon_size(scale: f64) -> u32 {
+    ((16.0 * scale).round() as u32).clamp(16, 32)
+}
+
+fn tray_menu_icon(name: &str, theme: TrayIconTheme, scale: f64) -> Option<Image<'static>> {
+    let bytes: &[u8] = match (name, theme) {
+        ("capture", TrayIconTheme::Light) => include_bytes!("../icons/tray/capture-light.png"),
+        ("capture", TrayIconTheme::Dark) => include_bytes!("../icons/tray/capture-dark.png"),
+        ("folder", TrayIconTheme::Light) => include_bytes!("../icons/tray/folder-light.png"),
+        ("folder", TrayIconTheme::Dark) => include_bytes!("../icons/tray/folder-dark.png"),
+        ("general", TrayIconTheme::Light) => include_bytes!("../icons/tray/general-light.png"),
+        ("general", TrayIconTheme::Dark) => include_bytes!("../icons/tray/general-dark.png"),
+        ("quit", TrayIconTheme::Light) => include_bytes!("../icons/tray/quit-light.png"),
+        ("quit", TrayIconTheme::Dark) => include_bytes!("../icons/tray/quit-dark.png"),
+        _ => return None,
+    };
+    let size = tray_icon_size(scale);
+    let img = image::load_from_memory(bytes).ok()?
+        .resize_exact(size, size, image::imageops::FilterType::Lanczos3)
+        .to_rgba8();
+    Some(Image::new_owned(img.into_raw(), size, size))
+}
+
+fn build_tray_menu<R: Runtime>(app: &AppHandle<R>, theme: TrayIconTheme) -> tauri::Result<tauri::menu::Menu<R>> {
+    let scale = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| m.scale_factor())
+        .unwrap_or(1.0);
+    let mut menu = MenuBuilder::new(app);
+    for entry in TRAY_MENU.iter() {
+        menu = match entry {
+            None => menu.separator(),
+            Some(e) => {
+                let item = IconMenuItemBuilder::with_id(e.id, e.label);
+                let item = match tray_menu_icon(e.icon, theme, scale) {
+                    Some(icon) => item.icon(icon),
+                    None => item,
+                };
+                menu.item(&item.build(app)?)
+            }
+        };
+    }
+    menu.build()
 }
 
 // State structures
@@ -1523,25 +1619,14 @@ pub fn run() {
             selection_ready,
         ])
         .setup(|app| {
-            // Setup system tray
-            let open_item = MenuItemBuilder::with_id("open", "Options").build(app)?;
-            let capture_item = MenuItemBuilder::with_id("capture", "Capturer (PrtScr)").build(app)?;
-            let folder_item = MenuItemBuilder::with_id("folder", "Dossier de sauvegarde").build(app)?;
-            let quit_item = MenuItemBuilder::with_id("quit", "Quitter").build(app)?;
-
-            let menu = MenuBuilder::new(app)
-                .item(&open_item)
-                .item(&capture_item)
-                .separator()
-                .item(&folder_item)
-                .separator()
-                .item(&quit_item)
-                .build()?;
+            // System tray: left click captures, right click opens the menu.
+            let menu = build_tray_menu(app.handle(), current_tray_icon_theme())?;
+            TRAY_THEME_IS_DARK.store(current_tray_icon_theme() == TrayIconTheme::Dark, Ordering::Relaxed);
 
             let icon_bytes = include_bytes!("../icons/icon.ico");
             let icon = Image::from_bytes(icon_bytes).unwrap();
 
-            let _tray = TrayIconBuilder::new()
+            let _tray = TrayIconBuilder::with_id("main")
                 .icon(icon)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -1563,6 +1648,8 @@ pub fn run() {
                                     let _ = std::process::Command::new("explorer")
                                         .arg(&path)
                                         .spawn();
+                                    #[cfg(not(target_os = "windows"))]
+                                    let _ = path;
                                 }
                             });
                         }
@@ -1575,6 +1662,17 @@ pub fn run() {
                     }
                 })
                 .on_tray_icon_event(|tray, event| {
+                    // The menu follows the Windows theme: refresh its icons
+                    // when the pointer reaches the icon, before any click.
+                    if let TrayIconEvent::Enter { .. } = event {
+                        let theme = current_tray_icon_theme();
+                        let dark = theme == TrayIconTheme::Dark;
+                        if TRAY_THEME_IS_DARK.swap(dark, Ordering::Relaxed) != dark {
+                            if let Ok(menu) = build_tray_menu(tray.app_handle(), theme) {
+                                let _ = tray.set_menu(Some(menu));
+                            }
+                        }
+                    }
                     if let TrayIconEvent::Click { button, button_state, .. } = event {
                         let app = tray.app_handle();
                         if let Some(TrayClickAction::StartCapture) = tray_click_action(button, button_state) {
@@ -1756,6 +1854,51 @@ mod tests {
         );
         assert_eq!(link_url("source"), Some("https://github.com/pleymor/Smart-PrtScr"));
         assert_eq!(link_url("file:///C:/Windows/System32/cmd.exe"), None);
+    }
+
+    #[test]
+    fn tray_menu_puts_capture_first_then_folder_settings_and_quit() {
+        let entries: Vec<Option<(&str, &str)>> = TRAY_MENU
+            .iter()
+            .map(|e| e.as_ref().map(|i| (i.id, i.label)))
+            .collect();
+        assert_eq!(
+            entries,
+            vec![
+                Some(("capture", "Capturer\tImpr")),
+                Some(("folder", "Ouvrir le dossier des captures")),
+                None,
+                Some(("open", "Réglages…")),
+                None,
+                Some(("quit", "Quitter Smart PrtScr")),
+            ]
+        );
+    }
+
+    #[test]
+    fn tray_menu_icons_follow_the_windows_app_theme() {
+        assert_eq!(tray_icon_theme(Some(1)), TrayIconTheme::Light);
+        assert_eq!(tray_icon_theme(Some(0)), TrayIconTheme::Dark);
+        // Unknown (older Windows): menus are light.
+        assert_eq!(tray_icon_theme(None), TrayIconTheme::Light);
+    }
+
+    #[test]
+    fn tray_menu_icons_are_scaled_to_the_screen() {
+        assert_eq!(tray_icon_size(1.0), 16);
+        assert_eq!(tray_icon_size(1.5), 24);
+        assert_eq!(tray_icon_size(2.0), 32);
+        assert_eq!(tray_icon_size(3.0), 32);
+    }
+
+    #[test]
+    fn every_tray_menu_icon_decodes_in_both_themes() {
+        for item in TRAY_MENU.iter().flatten() {
+            for theme in [TrayIconTheme::Light, TrayIconTheme::Dark] {
+                let icon = tray_menu_icon(item.icon, theme, 1.5).expect("icon");
+                assert_eq!((icon.width(), icon.height()), (24, 24));
+            }
+        }
     }
 
     #[test]
