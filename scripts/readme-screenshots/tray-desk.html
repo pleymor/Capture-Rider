@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><style>
+html,body{margin:0;width:1280px;height:800px;overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;font-size:14px}
+body{background:0 0/1280px 800px no-repeat}
+.m{position:absolute;right:96px;bottom:56px;min-width:300px;padding:4px;border-radius:8px;background:#f9f9f9;color:#1b1b1b;border:1px solid rgba(0,0,0,.1);box-shadow:0 8px 16px rgba(0,0,0,.14)}
+.dark .m{background:#2c2c2c;color:#fff;border-color:rgba(255,255,255,.08);box-shadow:0 8px 16px rgba(0,0,0,.36)}
+.it{display:flex;align-items:center;height:30px;padding:0 12px;border-radius:4px;margin:2px 0}
+.it img{width:16px;height:16px;margin-right:12px}
+.it .k{margin-left:auto;padding-left:40px;color:#5f5f5f}.dark .it .k{color:#c5c5c5}
+.hover{background:rgba(0,0,0,.06)}.dark .hover{background:rgba(255,255,255,.08)}
+.sep{height:1px;margin:4px 0;background:rgba(0,0,0,.09)}.dark .sep{background:rgba(255,255,255,.09)}
+</style></head><body>
+<div class="m" role="menu">
+ <div class="it hover"><img src="/tray/capture-T.png">Capturer<span class="k">Impr</span></div>
+ <div class="it"><img src="/tray/folder-T.png">Ouvrir le dossier des captures</div>
+ <div class="sep"></div>
+ <div class="it"><img src="/tray/general-T.png">Réglages…</div>
+ <div class="sep"></div>
+ <div class="it"><img src="/tray/quit-T.png">Quitter Capture Rider</div>
+</div>
+<script>
+const t=new URLSearchParams(location.search).get('theme')||'light';
+document.body.className=t;document.body.style.backgroundImage='url(/__desk-'+t+'.png)';
+document.querySelectorAll('img').forEach(i=>i.src=i.getAttribute('src').replace('-T','-'+t));
+</script></body></html>

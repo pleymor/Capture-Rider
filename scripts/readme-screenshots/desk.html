@@ -1,0 +1,81 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+:root{--wall:linear-gradient(135deg,#cfe0f4 0%,#c3cde9 45%,#dccfe9 100%);--win:#fff;--side:#f5f6f8;--ink:#1f2a24;--mut:#6b7570;--line:#e4e7ea;--card:#fff;--acc:#2c7d5b;--acc2:#4e9f7c;--warn:#b7791f;--bar:rgba(244,246,250,.86);--chrome:#eef0f3;--tab:#fff;--addr:#f1f3f5}
+:root[data-theme=dark]{--wall:linear-gradient(135deg,#1d2433 0%,#272236 50%,#2f2338 100%);--win:#1f2124;--side:#26292d;--ink:#e8ece9;--mut:#9aa39f;--line:#363a3f;--card:#25282c;--acc:#5fbf93;--acc2:#3f8f6c;--warn:#e0b25a;--bar:rgba(30,32,38,.88);--chrome:#2b2e33;--tab:#1f2124;--addr:#33363b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1280px;height:800px;overflow:hidden;font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--ink);background:var(--wall)}
+.ico{position:absolute;left:22px;width:52px;text-align:center;font-size:11px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.ico i{display:block;width:38px;height:32px;margin:0 auto 4px;border-radius:5px}
+.win{position:absolute;left:96px;top:56px;width:1040px;height:640px;background:var(--win);border-radius:8px;box-shadow:0 20px 50px rgba(20,30,60,.28),0 0 0 1px rgba(0,0,0,.08);overflow:hidden}
+.tabs{height:40px;background:var(--chrome);display:flex;align-items:flex-end;padding-left:10px}
+.tab{height:32px;background:var(--tab);border-radius:8px 8px 0 0;padding:0 16px;display:flex;align-items:center;gap:8px;font-size:12.5px}
+.tab i{width:14px;height:14px;border-radius:3px;background:var(--acc)}
+.ctl{margin-left:auto;display:flex;gap:38px;padding:0 22px 11px;font-size:13px;color:var(--mut)}
+.addr{height:40px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}
+.addr span{flex:1;background:var(--addr);border-radius:14px;padding:5px 14px;font-size:12.5px}
+.body{display:flex;height:560px}
+.side{width:210px;background:var(--side);padding:22px 14px;border-right:1px solid var(--line)}
+.side h3{font-size:15px;margin:0 0 16px 4px}
+.side div{padding:7px 10px;font-size:13.5px;border-radius:6px;margin-bottom:4px}
+.side .on{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
+.main{flex:1;padding:24px 32px}
+h1{font-size:23px;font-weight:600}
+.sub{color:var(--mut);font-size:13px;margin:4px 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.k{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px 14px}
+.k small{font-size:11.5px;color:var(--mut)}.k b{display:block;font-size:21px;margin-top:4px}.k em{font-style:normal;font-size:11.5px;color:var(--acc);margin-left:6px;font-weight:400}
+.row{display:grid;grid-template-columns:1.45fr 1fr;gap:14px;margin-top:16px}
+.panel{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:14px 16px;height:322px}
+.panel h4{font-size:13.5px;margin-bottom:12px}
+.bars{display:flex;align-items:flex-end;gap:16px;height:228px;border-bottom:1px solid var(--line);padding:0 6px}
+.bars i{flex:1;background:var(--acc);border-radius:3px 3px 0 0}.bars i:nth-child(even){background:var(--acc2)}
+.lbl{display:flex;gap:16px;padding:6px 6px 0;font-size:11px;color:var(--mut)}.lbl span{flex:1;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{font-weight:500;color:var(--mut);text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:8px 4px;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right}.ok{color:var(--acc)}.w{color:var(--warn)}
+.task{position:absolute;left:0;right:0;bottom:0;height:48px;background:var(--bar);backdrop-filter:blur(20px);border-top:1px solid rgba(127,127,127,.2);display:flex;align-items:center;justify-content:center;gap:14px}
+.task i{width:22px;height:22px;border-radius:5px}
+.tray{position:absolute;right:14px;top:0;height:48px;display:flex;align-items:center;gap:14px;font-size:12px;color:var(--ink)}
+.tray .t{text-align:right;line-height:16px}
+.tray svg{width:16px;height:16px}
+</style>
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')||'light'</script>
+</head><body>
+<div class="ico" style="top:22px"><i style="background:#f2c14e"></i>Projets</div>
+<div class="ico" style="top:92px"><i style="background:#e9edf3"></i>Corbeille</div>
+<div class="win">
+  <div class="tabs"><div class="tab"><i></i>Atelier du Canal · Réparations</div><div class="ctl"><span>—</span><span>▢</span><span>✕</span></div></div>
+  <div class="addr">← → ⟳<span>atelier-du-canal.example/suivi/2026</span></div>
+  <div class="body">
+    <div class="side"><h3>Atelier du Canal</h3><div class="on">Tableau de bord</div><div>Réparations</div><div>Pièces</div><div>Bénévoles</div><div>Ateliers</div><div>Calendrier</div></div>
+    <div class="main">
+      <h1>Saison 2026 · tableau de bord</h1>
+      <div class="sub">Mis à jour le 30 novembre 2026 · 312 vélos réparés · 14 en attente</div>
+      <div class="kpis">
+        <div class="k"><small>Vélos réparés</small><b>312<em>+18 %</em></b></div>
+        <div class="k"><small>Pièces réemployées</small><b>1 046<em>+9 %</em></b></div>
+        <div class="k"><small>Ateliers d'autoréparation</small><b>41<em>+6</em></b></div>
+        <div class="k"><small>Délai moyen</small><b>3,2 j<em>−0,8 j</em></b></div>
+      </div>
+      <div class="row">
+        <div class="panel"><h4>Réparations par mois</h4>
+          <div class="bars"><i style="height:22%"></i><i style="height:38%"></i><i style="height:57%"></i><i style="height:81%"></i><i style="height:93%"></i><i style="height:70%"></i><i style="height:49%"></i></div>
+          <div class="lbl"><span>avr.</span><span>mai</span><span>juin</span><span>juil.</span><span>août</span><span>sept.</span><span>oct.</span></div>
+        </div>
+        <div class="panel"><h4>Pièces à recommander</h4>
+          <table><tr><th>Pièce</th><th>État</th><th>Stock</th></tr>
+          <tr><td>Chambres à air 700c</td><td class="w">Bas</td><td>6</td></tr>
+          <tr><td>Patins de frein</td><td class="ok">Correct</td><td>34</td></tr>
+          <tr><td>Câbles de dérailleur</td><td class="w">Bas</td><td>4</td></tr>
+          <tr><td>Chaînes 8 vitesses</td><td class="ok">Correct</td><td>19</td></tr>
+          <tr><td>Pneus 26 pouces</td><td class="ok">Correct</td><td>12</td></tr></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="task"><i style="background:#3b6fd8"></i><i style="background:#f2c14e"></i><i style="background:#2c7d5b"></i><i style="background:#d9573b"></i><i style="background:#7a5bc7"></i>
+  <div class="tray"><span>⌃</span><span id="cr"></span><span>FRA</span><div class="t">10:24<br>01/12/2026</div></div></div>
+<script src="/ui/icons.js"></script>
+<script>document.getElementById('cr').innerHTML=Icons.logo(18)</script>
+</body></html>
