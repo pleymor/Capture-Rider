@@ -464,6 +464,24 @@ mod tests {
     }
 
     #[test]
+    fn nsis_hooks_remove_the_legacy_install_and_migrate_the_same_run_value() {
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(
+            conf["bundle"]["windows"]["nsis"]["installerHooks"],
+            "windows/installer-hooks.nsh"
+        );
+        let hooks = include_str!("../windows/installer-hooks.nsh");
+        assert!(hooks.contains(&format!(r#"!define RUN_VALUE_NAME "{}""#, RUN_VALUE_NAME)));
+        assert!(hooks.contains(&format!(r#"!define LEGACY_EXE "{}""#, LEGACY_EXE_NAME)));
+        assert!(hooks.contains(r#"--autostart'"#));
+        assert_eq!(STARTUP_ARG, "--autostart");
+        for hook in ["NSIS_HOOK_PREINSTALL", "NSIS_HOOK_POSTINSTALL", "NSIS_HOOK_POSTUNINSTALL"] {
+            assert!(hooks.contains(&format!("!macro {}", hook)), "missing {}", hook);
+        }
+    }
+
+    #[test]
     fn msix_manifest_declares_the_startup_task() {
         let manifest = include_str!("../AppxManifest.xml");
         assert!(
