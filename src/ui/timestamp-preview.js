@@ -1,6 +1,8 @@
 // Timestamp preview, drawn as add_timestamp_to_image (src-tauri/src/lib.rs)
 // draws it in the saved file: same format, banner height, paddings and
-// colours. Sizes are given in image pixels and scaled to the canvas.
+// colours. Bold, italic and underline are drawn here only: the saved file
+// uses plain text (add_timestamp_to_image ignores them). Sizes are given in
+// image pixels and scaled to the canvas.
 // Loaded as a classic <script> and with require() by node tests.
 (function (root, factory) {
   const api = factory();

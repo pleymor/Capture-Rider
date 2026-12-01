@@ -9,7 +9,7 @@ A lightweight screenshot tool for Windows with real-time timestamp preview, mult
 - **Capture in place**: Draw a zone on any screen, resize it with its handles; only the outside of the zone is dimmed, so the zone keeps its true colours
 - **Action bar on the zone**: Annuler, Copier and Enregistrer sit next to the zone, with Échap, Ctrl+C and Entrée
 - **Options de la capture**: A sheet docked to the screen edge for the file name, format, folder and timestamp of this capture, with a live preview on the zone
-- **Real-time Timestamp Preview**: The banner is previewed exactly as it will be saved
+- **Real-time Timestamp Preview**: The banner is previewed as it will be saved (same text, size, position and colours; bold, italic and underline show in the preview only, the saved file uses plain text)
 - **Multi-monitor Support**: The selection covers every connected screen (any arrangement, resolution or scaling), and a selection can span several screens; the bars, the sheet and the confirmation go to the screen that holds the zone
 - **Confirmation after a capture**: A small notification at the screen corner with Ouvrir and Afficher dans le dossier (can be turned off); clipboard errors show there, with Réessayer la copie
 - **Customizable Timestamp**: Banner (dark/light) or overlay mode, position, font size, color, alignment, and text styles
@@ -64,7 +64,7 @@ npm run tauri:build
 
 1. Press `PrintScreen` (or left-click the tray icon, or **Capturer** in the settings) to start a capture
 2. Draw a rectangle on any screen to select the area (a simple click selects the whole screen under the cursor)
-3. Adjust the zone with its handles, or drag it; the timestamp is previewed on it as it will be saved
+3. Adjust the zone with its handles, or drag it; the timestamp is previewed on it as it will be saved (text styles excepted, see above)
 4. Use the action bar under the zone: **Enregistrer** (`Enter`), **Copier** (`Ctrl+C`) or **Annuler** (`Escape`)
 5. **Options** on the action bar opens the sheet with the file name, format, folder and timestamp options for this capture
 6. After saving, a notification at the screen corner offers **Ouvrir** and **Afficher dans le dossier**
