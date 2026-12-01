@@ -65,7 +65,7 @@ test('the size badge sits above the zone, or inside it at the top of the screen'
 
 test('the sheet docks to the edge away from the zone', () => {
   const left = G.placeSheet({ x: 430, y: 190, width: 580, height: 404 }, screen, 400);
-  assert.deepEqual(left, { x: 12, y: 12, width: 400, height: 800 - 24, side: 'left' });
+  assert.deepEqual(left, { x: 12, y: 12, width: 400, height: 800 - 12 - 60, side: 'left' });
   const right = G.placeSheet({ x: 50, y: 100, width: 300, height: 200 }, screen, 400);
   assert.equal(right.side, 'right');
   assert.equal(right.x, 1280 - 12 - 400);
