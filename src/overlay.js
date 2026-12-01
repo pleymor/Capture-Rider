@@ -9,6 +9,8 @@
   const log = (msg) => invoke('log_message', { message: msg }).catch(() => {});
 
   Icons.hydrate(document);
+  I18n.apply(document);
+  const t = (key, vars) => I18n.t(key, vars);
 
   const canvas = $('canvas');
   const ctx = canvas.getContext('2d');
@@ -57,9 +59,21 @@
   function optionsChanged() {
     const on = form.get().enabled;
     tsButton.set(on);
-    $('btnTimestamp').title = on ? 'Horodatage : activé' : 'Horodatage : désactivé';
+    labelTimestampButton();
     draw();
   }
+  function labelTimestampButton() {
+    $('btnTimestamp').title = t(form.get().enabled ? 'overlay.timestamp.on' : 'overlay.timestamp.off');
+  }
+  // Texts built here: the copy shortcut and the button tooltip.
+  function relabel() {
+    document.title = 'Capture Rider · ' + t('overlay.title');
+    $('copyKeys').textContent = t('key.ctrl') + '+C';
+    labelTimestampButton();
+    // Widths changed: place the bars again.
+    draw();
+  }
+  I18n.onChange(relabel);
 
   // ── Geometry ────────────────────────────────────────────────────────────
   function resizeCanvas() {
@@ -441,7 +455,7 @@
       await closeOverlay();
     } catch (error) {
       setBusy(false);
-      showError("L'enregistrement a échoué : " + error);
+      showError(t('overlay.error.save', { error }));
     }
   }
 
@@ -459,7 +473,7 @@
     } catch (error) {
       // The overlay stays open so the user can retry or save instead.
       setBusy(false);
-      showError('Copie impossible : le presse-papiers est peut-être occupé par une autre application. Réessayez ou enregistrez la capture.');
+      showError(t('overlay.error.copy'));
       log('copy failed: ' + error);
     }
   }
@@ -468,7 +482,7 @@
   $('btnCopy').addEventListener('click', copy);
   $('btnCancel').addEventListener('click', cancel);
 
-  // ── Keyboard: Entrée, Ctrl+C and Échap work anywhere ────────────────────
+  // ── Keyboard: Enter, Ctrl+C and Esc work anywhere ────────────────────
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -547,6 +561,7 @@
     draw();
   }
   // The stored theme setting (the cached copy may be missing or stale).
-  invoke('get_theme').then((t) => { if (t) Theme.set(t); }).catch(() => {});
+  invoke('get_theme').then((th) => { if (th) Theme.set(th); }).catch(() => {});
+  relabel();
   start();
 })();

@@ -1,0 +1,26 @@
+{
+  "source": "fr",
+  "fallback": "en",
+  "languages": [
+    { "code": "en", "name": "English", "dir": "ltr", "timestamp": "%m/%d/%Y %I:%M:%S %p", "store": "en-us" },
+    { "code": "zh", "name": "中文（简体）", "dir": "ltr", "timestamp": "%Y/%m/%d %H:%M:%S", "store": "zh-cn" },
+    { "code": "hi", "name": "हिन्दी", "dir": "ltr", "timestamp": "%d-%m-%Y %H:%M:%S", "store": "hi-in" },
+    { "code": "es", "name": "Español", "dir": "ltr", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "es-es" },
+    { "code": "fr", "name": "Français", "dir": "ltr", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "fr-fr" },
+    { "code": "ar", "name": "العربية", "dir": "rtl", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "ar-sa" },
+    { "code": "bn", "name": "বাংলা", "dir": "ltr", "timestamp": "%d-%m-%Y %H:%M:%S", "store": "bn-bd" },
+    { "code": "ru", "name": "Русский", "dir": "ltr", "timestamp": "%d.%m.%Y %H:%M:%S", "store": "ru-ru" },
+    { "code": "pt", "name": "Português", "dir": "ltr", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "pt-pt" },
+    { "code": "ur", "name": "اردو", "dir": "rtl", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "ur-pk" },
+    { "code": "id", "name": "Bahasa Indonesia", "dir": "ltr", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "id-id" },
+    { "code": "de", "name": "Deutsch", "dir": "ltr", "timestamp": "%d.%m.%Y %H:%M:%S", "store": "de-de" },
+    { "code": "ja", "name": "日本語", "dir": "ltr", "timestamp": "%Y/%m/%d %H:%M:%S", "store": "ja-jp" },
+    { "code": "sw", "name": "Kiswahili", "dir": "ltr", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "sw-ke" },
+    { "code": "mr", "name": "मराठी", "dir": "ltr", "timestamp": "%d-%m-%Y %H:%M:%S", "store": "mr-in" },
+    { "code": "te", "name": "తెలుగు", "dir": "ltr", "timestamp": "%d-%m-%Y %H:%M:%S", "store": "te-in" },
+    { "code": "tr", "name": "Türkçe", "dir": "ltr", "timestamp": "%d.%m.%Y %H:%M:%S", "store": "tr-tr" },
+    { "code": "ta", "name": "தமிழ்", "dir": "ltr", "timestamp": "%d-%m-%Y %H:%M:%S", "store": "ta-in" },
+    { "code": "vi", "name": "Tiếng Việt", "dir": "ltr", "timestamp": "%d/%m/%Y %H:%M:%S", "store": "vi-vn" },
+    { "code": "ko", "name": "한국어", "dir": "ltr", "timestamp": "%Y-%m-%d %H:%M:%S", "store": "ko-kr" }
+  ]
+}

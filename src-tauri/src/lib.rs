@@ -22,6 +22,7 @@ use arboard::{Clipboard, ImageData};
 
 mod autostart;
 mod desktop;
+mod i18n;
 #[cfg(test)]
 mod identity;
 
@@ -150,21 +151,52 @@ fn tray_click_action(button: MouseButton, state: MouseButtonState) -> Option<Tra
 /// One entry of the tray menu (None in TRAY_MENU is a separator).
 pub struct TrayEntry {
     pub id: &'static str,
-    /// Text after a tab is drawn by Windows as the shortcut column; it is
-    /// only a hint (the shortcut itself is the global hotkey).
-    pub label: &'static str,
+    /// Message key of the label (src/i18n/locales).
+    pub key: &'static str,
     pub icon: &'static str,
 }
 
 /// Capturer first with its shortcut, then the folder, the settings and Quitter.
 pub const TRAY_MENU: [Option<TrayEntry>; 6] = [
-    Some(TrayEntry { id: "capture", label: "Capturer\tImpr", icon: "capture" }),
-    Some(TrayEntry { id: "folder", label: "Ouvrir le dossier des captures", icon: "folder" }),
+    Some(TrayEntry { id: "capture", key: "action.capture", icon: "capture" }),
+    Some(TrayEntry { id: "folder", key: "tray.folder", icon: "folder" }),
     None,
-    Some(TrayEntry { id: "open", label: "Réglages…", icon: "general" }),
+    Some(TrayEntry { id: "open", key: "tray.settings", icon: "general" }),
     None,
-    Some(TrayEntry { id: "quit", label: "Quitter Capture Rider", icon: "quit" }),
+    Some(TrayEntry { id: "quit", key: "tray.quit", icon: "quit" }),
 ];
+
+/// Label of a tray entry in `lang`. Text after a tab is drawn by Windows as
+/// the shortcut column; it is only a hint (the shortcut is the global hotkey).
+fn tray_label(entry: &TrayEntry, lang: &str) -> String {
+    let label = i18n::t(lang, entry.key);
+    if entry.id == "capture" {
+        format!("{}\t{}", label, i18n::t(lang, "key.prtscr"))
+    } else {
+        label
+    }
+}
+
+/// The stored language setting: "auto" or a language code.
+fn language_setting<R: Runtime>(app: &AppHandle<R>) -> String {
+    let stored = app
+        .store("settings.json")
+        .ok()
+        .and_then(|store| store.get("language"))
+        .and_then(|v| v.as_str().map(|s| s.to_string()));
+    i18n::normalize_setting(stored.as_deref())
+}
+
+/// The language the interface shows now.
+fn current_language<R: Runtime>(app: &AppHandle<R>) -> &'static str {
+    i18n::resolve(&language_setting(app), &i18n::system_languages())
+}
+
+/// Strings injected into a new window before its page loads.
+fn i18n_script<R: Runtime>(app: &AppHandle<R>) -> String {
+    let setting = language_setting(app);
+    i18n::boot_script(&i18n::payload(&setting, i18n::resolve(&setting, &i18n::system_languages())))
+}
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 enum TrayIconTheme {
@@ -218,7 +250,7 @@ fn tray_menu_icon(name: &str, theme: TrayIconTheme, scale: f64) -> Option<Image<
     Some(Image::new_owned(img.into_raw(), size, size))
 }
 
-fn build_tray_menu<R: Runtime>(app: &AppHandle<R>, theme: TrayIconTheme) -> tauri::Result<tauri::menu::Menu<R>> {
+fn build_tray_menu<R: Runtime>(app: &AppHandle<R>, theme: TrayIconTheme, lang: &str) -> tauri::Result<tauri::menu::Menu<R>> {
     let scale = app
         .primary_monitor()
         .ok()
@@ -230,7 +262,7 @@ fn build_tray_menu<R: Runtime>(app: &AppHandle<R>, theme: TrayIconTheme) -> taur
         menu = match entry {
             None => menu.separator(),
             Some(e) => {
-                let item = IconMenuItemBuilder::with_id(e.id, e.label);
+                let item = IconMenuItemBuilder::with_id(e.id, tray_label(e, lang));
                 let item = match tray_menu_icon(e.icon, theme, scale) {
                     Some(icon) => item.icon(icon),
                     None => item,
@@ -451,6 +483,8 @@ pub struct AllSettings {
     pub clipboard_copy_enabled: bool,
     /// "auto" (follows Windows), "light" or "dark".
     pub theme: String,
+    /// "auto" (follows the Windows display language) or a language code.
+    pub language: String,
     #[serde(rename = "confirmCapture")]
     pub confirm_capture: bool,
 }
@@ -510,10 +544,13 @@ struct ProcessedImage {
 }
 
 // Add timestamp to image - returns both encoded format and raw RGBA
+/// `pattern`: chrono date format of the interface language
+/// (i18n::timestamp_pattern), the one the preview uses.
 fn add_timestamp_to_image(
     image_data: &[u8],
     options: &TimestampOptions,
     format: &str,
+    pattern: &str,
 ) -> Result<ProcessedImage, String> {
     let img = image::load_from_memory(image_data).map_err(|e| e.to_string())?;
     let mut rgba_img = img.to_rgba8();
@@ -525,7 +562,7 @@ fn add_timestamp_to_image(
         return Ok(ProcessedImage { encoded_bytes, rgba_pixels, width, height });
     }
 
-    let timestamp = Local::now().format("%d/%m/%Y %H:%M:%S").to_string();
+    let timestamp = Local::now().format(pattern).to_string();
     let banner_height = (options.font_size + 20).max(30);
     let text_color = get_text_color(&options.text_color);
 
@@ -674,8 +711,10 @@ async fn get_all_settings(app: AppHandle) -> Result<AllSettings, String> {
 
     let theme = normalize_theme(store.get("theme").as_ref().and_then(|v| v.as_str())).to_string();
     let confirm_capture = confirm_capture_enabled(&app);
+    let language = language_setting(&app);
 
     Ok(AllSettings {
+        language,
         save_path,
         auto_start,
         image_format,
@@ -726,6 +765,37 @@ async fn set_theme(app: AppHandle, theme: String) -> Result<String, String> {
     Ok(theme)
 }
 
+/// The language shown now (a code such as "fr").
+#[tauri::command]
+async fn get_language(app: AppHandle) -> Result<String, String> {
+    Ok(current_language(&app).to_string())
+}
+
+/// Store the language setting, rebuild the tray menu and send the new
+/// strings to every open window. Returns them for the caller too.
+#[tauri::command]
+async fn set_language(app: AppHandle, language: String) -> Result<i18n::Payload, String> {
+    let setting = i18n::normalize_setting(Some(&language));
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    store.set("language", serde_json::json!(setting));
+    store.save().map_err(|e| e.to_string())?;
+    let lang = i18n::resolve(&setting, &i18n::system_languages());
+    apply_tray_language(&app, lang);
+    let payload = i18n::payload(&setting, lang);
+    let _ = app.emit("language-changed", payload.clone());
+    Ok(payload)
+}
+
+/// Tray menu and tooltip in `lang`.
+fn apply_tray_language<R: Runtime>(app: &AppHandle<R>, lang: &str) {
+    if let Some(tray) = app.tray_by_id("main") {
+        if let Ok(menu) = build_tray_menu(app, current_tray_icon_theme(), lang) {
+            let _ = tray.set_menu(Some(menu));
+        }
+        let _ = tray.set_tooltip(Some(i18n::t(lang, "tray.tooltip")));
+    }
+}
+
 #[tauri::command]
 async fn get_save_path(app: AppHandle) -> Result<String, String> {
     println!("[LOG] {} get_save_path called", Local::now().format("%H:%M:%S%.3f"));
@@ -750,7 +820,7 @@ async fn set_save_path(app: AppHandle) -> Result<Option<String>, String> {
     // Open folder picker dialog (blocking)
     let mut builder = app.dialog()
         .file()
-        .set_title("Choisir le dossier de destination");
+        .set_title(i18n::t(current_language(&app), "dialog.chooseFolder"));
 
     // Set parent window if available
     if let Some(ref window) = parent_window {
@@ -853,9 +923,9 @@ async fn get_auto_start() -> Result<bool, String> {
 }
 
 #[tauri::command]
-async fn set_auto_start(enabled: bool) -> Result<bool, String> {
+async fn set_auto_start(app: AppHandle, enabled: bool) -> Result<bool, String> {
     // Returns the effective state, so the checkbox reflects what Windows will do.
-    autostart::set_enabled(enabled)
+    autostart::set_enabled(enabled).map_err(|e| i18n::localize_error(current_language(&app), e))
 }
 
 #[cfg(target_os = "windows")]
@@ -995,6 +1065,7 @@ async fn save_screenshot(
         &screenshot.image_data,
         &data.timestamp_options,
         &data.image_format,
+        i18n::timestamp_pattern(current_language(&app)),
     )?;
 
     // Save file
@@ -1071,7 +1142,8 @@ async fn copy_to_clipboard_only(
     };
 
     // Apply timestamp if enabled (FR-009)
-    let processed = add_timestamp_to_image(&image_data, &timestamp_options, &image_format)?;
+    let pattern = i18n::timestamp_pattern(current_language(&app));
+    let processed = add_timestamp_to_image(&image_data, &timestamp_options, &image_format, pattern)?;
 
     // Copy to clipboard - use raw RGBA directly
     copy_rgba_to_clipboard(processed.rgba_pixels, processed.width, processed.height)?;
@@ -1151,7 +1223,8 @@ fn show_toast<R: Runtime>(app: &AppHandle<R>, info: ToastInfo) -> Result<(), Str
         return app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string());
     }
     let window = WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("toast.html".into()))
-        .title("Capture Rider")
+        .title(format!("Capture Rider · {}", i18n::t(current_language(app), "toast.title")))
+        .initialization_script(i18n_script(app))
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -1212,20 +1285,20 @@ async fn close_toast(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
     Ok(())
 }
 
-fn last_capture_path(state: &State<'_, AppState>) -> Result<String, String> {
+fn last_capture_path(app: &AppHandle, state: &State<'_, AppState>) -> Result<String, String> {
     state
         .last_capture
         .lock()
         .unwrap()
         .as_ref()
         .map(|c| c.path.clone())
-        .ok_or_else(|| "Aucune capture enregistrée".to_string())
+        .ok_or_else(|| i18n::t(current_language(app), "error.noCapture"))
 }
 
 /// "Ouvrir": the last saved capture, in the default image viewer.
 #[tauri::command]
-async fn open_last_capture(state: State<'_, AppState>) -> Result<(), String> {
-    let path = last_capture_path(&state)?;
+async fn open_last_capture(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let path = last_capture_path(&app, &state)?;
     #[cfg(target_os = "windows")]
     std::process::Command::new("explorer").arg(&path).spawn().map_err(|e| e.to_string())?;
     #[cfg(not(target_os = "windows"))]
@@ -1235,8 +1308,8 @@ async fn open_last_capture(state: State<'_, AppState>) -> Result<(), String> {
 
 /// "Afficher dans le dossier": Explorer with the last capture selected.
 #[tauri::command]
-async fn show_last_capture_in_folder(state: State<'_, AppState>) -> Result<(), String> {
-    let path = last_capture_path(&state)?;
+async fn show_last_capture_in_folder(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let path = last_capture_path(&app, &state)?;
     #[cfg(target_os = "windows")]
     std::process::Command::new("explorer")
         .args(["/select,", &path])
@@ -1251,16 +1324,17 @@ async fn show_last_capture_in_folder(state: State<'_, AppState>) -> Result<(), S
 /// toast becomes the success toast.
 #[tauri::command]
 async fn retry_clipboard_copy(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let lang = current_language(&app);
     let (pixels, width, height, path) = {
         let last = state.last_capture.lock().unwrap();
-        let c = last.as_ref().ok_or("Aucune capture enregistrée")?;
+        let c = last.as_ref().ok_or_else(|| i18n::t(lang, "error.noCapture"))?;
         if c.rgba.is_empty() {
-            return Err("Cette capture n'est plus disponible pour la copie.".to_string());
+            return Err(i18n::t(lang, "error.captureGone"));
         }
         (c.rgba.clone(), c.width, c.height, c.path.clone())
     };
     copy_rgba_to_clipboard(pixels, width, height)
-        .map_err(|_| "Le presse-papiers est toujours occupé. Réessayez dans un instant.".to_string())?;
+        .map_err(|_| i18n::t(lang, "error.clipboardBusy"))?;
     release_capture_pixels(&state);
     let filename = PathBuf::from(&path)
         .file_name()
@@ -1411,7 +1485,8 @@ fn create_selection_window<R: Runtime>(app: &AppHandle<R>, bounds: Rect) -> Resu
         *state.desktop_bounds.lock().unwrap() = Some(bounds);
     }
     let window = WebviewWindowBuilder::new(app, "selection", WebviewUrl::App("selection.html".into()))
-        .title("Capture Rider · Capture")
+        .title(format!("Capture Rider · {}", i18n::t(current_language(app), "overlay.title")))
+        .initialization_script(i18n_script(app))
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
@@ -1474,6 +1549,7 @@ fn open_main_window(app: &AppHandle) -> Result<(), String> {
     // Fermer, which hides the window to the tray).
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("Capture Rider")
+        .initialization_script(i18n_script(app))
         .icon(icon).map_err(|e| e.to_string())?
         .inner_size(width, height)
         .min_inner_size(640.0, 480.0)
@@ -1512,8 +1588,8 @@ fn link_url(target: &str) -> Option<&'static str> {
 }
 
 #[tauri::command]
-async fn open_link(target: String) -> Result<(), String> {
-    let url = link_url(&target).ok_or("Lien inconnu")?;
+async fn open_link(app: AppHandle, target: String) -> Result<(), String> {
+    let url = link_url(&target).ok_or_else(|| i18n::t(current_language(&app), "error.unknownLink"))?;
     #[cfg(target_os = "windows")]
     {
         std::process::Command::new("explorer")
@@ -1627,6 +1703,8 @@ pub fn run() {
             get_all_settings,
             get_theme,
             set_theme,
+            get_language,
+            set_language,
             get_app_info,
             open_link,
             capture_from_settings,
@@ -1675,7 +1753,8 @@ pub fn run() {
             }
 
             // System tray: left click captures, right click opens the menu.
-            let menu = build_tray_menu(app.handle(), current_tray_icon_theme())?;
+            let lang = current_language(app.handle());
+            let menu = build_tray_menu(app.handle(), current_tray_icon_theme(), lang)?;
             TRAY_THEME_IS_DARK.store(current_tray_icon_theme() == TrayIconTheme::Dark, Ordering::Relaxed);
 
             let icon_bytes = include_bytes!("../icons/icon.ico");
@@ -1685,7 +1764,7 @@ pub fn run() {
                 .icon(icon)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .tooltip("Capture Rider - Clic : capturer | Clic droit : menu")
+                .tooltip(i18n::t(lang, "tray.tooltip"))
                 .on_menu_event(move |app, event| {
                     match event.id().as_ref() {
                         "open" => {
@@ -1723,7 +1802,7 @@ pub fn run() {
                         let theme = current_tray_icon_theme();
                         let dark = theme == TrayIconTheme::Dark;
                         if TRAY_THEME_IS_DARK.swap(dark, Ordering::Relaxed) != dark {
-                            if let Ok(menu) = build_tray_menu(tray.app_handle(), theme) {
+                            if let Ok(menu) = build_tray_menu(tray.app_handle(), theme, current_language(tray.app_handle())) {
                                 let _ = tray.set_menu(Some(menu));
                             }
                         }
@@ -1780,6 +1859,7 @@ mod tests {
 
     fn mock_app() -> tauri::App<tauri::test::MockRuntime> {
         tauri::test::mock_builder()
+            .plugin(tauri_plugin_store::Builder::default().build())
             .manage(AppState::default())
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .expect("mock app")
@@ -1935,21 +2015,51 @@ mod tests {
 
     #[test]
     fn tray_menu_puts_capture_first_then_folder_settings_and_quit() {
-        let entries: Vec<Option<(&str, &str)>> = TRAY_MENU
-            .iter()
-            .map(|e| e.as_ref().map(|i| (i.id, i.label)))
-            .collect();
+        let ids: Vec<Option<&str>> = TRAY_MENU.iter().map(|e| e.as_ref().map(|i| i.id)).collect();
+        assert_eq!(ids, vec![Some("capture"), Some("folder"), None, Some("open"), None, Some("quit")]);
+    }
+
+    fn tray_labels(lang: &str) -> Vec<String> {
+        TRAY_MENU.iter().flatten().map(|e| tray_label(e, lang)).collect()
+    }
+
+    #[test]
+    fn tray_menu_labels_follow_the_interface_language() {
         assert_eq!(
-            entries,
-            vec![
-                Some(("capture", "Capturer\tImpr")),
-                Some(("folder", "Ouvrir le dossier des captures")),
-                None,
-                Some(("open", "Réglages…")),
-                None,
-                Some(("quit", "Quitter Capture Rider")),
-            ]
+            tray_labels("fr"),
+            ["Capturer\tImpr", "Ouvrir le dossier des captures", "Réglages…", "Quitter Capture Rider"]
         );
+        assert_eq!(
+            tray_labels("en"),
+            ["Capture\tPrtScn", "Open the captures folder", "Settings…", "Quit Capture Rider"]
+        );
+        assert!(tray_labels("de")[0].ends_with("\tDruck"));
+        for lang in i18n::languages().iter().map(|l| l.code.as_str()) {
+            let labels = tray_labels(lang);
+            // Translated (not a key), with the shortcut column and the brand.
+            assert!(labels.iter().all(|l| !l.is_empty() && !l.starts_with("tray.")), "{lang}");
+            assert!(labels[0].contains('\t'), "{lang}");
+            assert!(labels[3].contains("Capture Rider"), "{lang}");
+            assert!(i18n::t(lang, "tray.tooltip").starts_with("Capture Rider"), "{lang}");
+        }
+        assert_ne!(tray_labels("ru"), tray_labels("en"));
+    }
+
+    #[test]
+    fn the_language_setting_defaults_to_auto() {
+        let app = mock_app();
+        assert_eq!(language_setting(app.handle()), "auto");
+        assert!(i18n_script(app.handle()).contains("\"setting\":\"auto\""));
+    }
+
+    #[test]
+    fn the_banner_uses_the_date_format_it_is_given() {
+        let mut png = Vec::new();
+        DynamicImage::ImageRgba8(RgbaImage::new(400, 100))
+            .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
+            .unwrap();
+        let out = add_timestamp_to_image(&png, &TimestampOptions::default(), "png", "%d.%m.%Y %H:%M:%S").unwrap();
+        assert_eq!((out.width, out.height), (400, 134));
     }
 
     #[test]

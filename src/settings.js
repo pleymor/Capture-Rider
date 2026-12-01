@@ -7,6 +7,8 @@
   const $ = (id) => document.getElementById(id);
 
   Icons.hydrate(document);
+  I18n.apply(document);
+  const t = (key, vars) => I18n.t(key, vars);
 
   // ── Title bar ───────────────────────────────────────────────────────────
   $('btnMinimize').addEventListener('click', () => getCurrentWindow().minimize());
@@ -39,7 +41,7 @@
   $('btnCapture').addEventListener('click', () => {
     invoke('capture_from_settings').catch((e) => {
       showPage('general', false);
-      showGeneralError("La capture n'a pas pu démarrer : " + e);
+      showGeneralError(t('general.error.captureFailed', { error: e }));
     });
   });
 
@@ -52,7 +54,7 @@
   const showGeneralError = errorSlot('generalError');
   const showSavingError = errorSlot('savingError');
   const showTimestampError = errorSlot('timestampError');
-  const notSaved = (e) => "Le réglage n'a pas pu être enregistré : " + e;
+  const notSaved = (e) => t('settings.error.notSaved', { error: e });
 
   const autoStart = Controls.switchControl($('autoStart'), async (requested) => {
     showGeneralError('');
@@ -61,7 +63,7 @@
       // when the app was disabled in Task Manager > Startup).
       const effective = await invoke('set_auto_start', { enabled: requested });
       autoStart.set(effective);
-      if (effective !== requested) showGeneralError("Windows n'a pas appliqué le changement.");
+      if (effective !== requested) showGeneralError(t('general.error.windowsRefused'));
     } catch (error) {
       autoStart.set(!requested);
       showGeneralError(String(error));
@@ -74,7 +76,7 @@
       await invoke('set_windows_prtscr_disabled', { disabled });
     } catch (error) {
       prtscr.set(!disabled);
-      showGeneralError('Impossible de modifier la touche Impr : ' + error);
+      showGeneralError(t('general.error.prtscr', { key: t('key.prtscr'), error }));
     }
   });
 
@@ -91,6 +93,36 @@
   listen('theme-changed', (e) => {
     Theme.set(e.payload);
     theme.set(Theme.current());
+  });
+
+  // Interface language: Auto (Windows display language) or a language under
+  // its own name. Applied at once to every window and to the tray menu.
+  const languageSelect = $('language');
+  function fillLanguages() {
+    const current = I18n.setting();
+    const auto = I18n.languages().find((l) => l.code === I18n.lang());
+    const options = [{ value: 'auto', text: t('general.language.auto', { language: auto ? auto.name : '' }), lang: I18n.lang() }]
+      .concat(I18n.languages().map((l) => ({ value: l.code, text: l.name, lang: l.code, dir: l.dir })));
+    languageSelect.replaceChildren(...options.map((o) => {
+      const el = document.createElement('option');
+      el.value = o.value;
+      el.textContent = o.text;
+      el.lang = o.lang;
+      if (o.dir) el.dir = o.dir;
+      return el;
+    }));
+    languageSelect.value = current;
+  }
+  languageSelect.addEventListener('change', () => {
+    const previous = I18n.setting();
+    showGeneralError('');
+    // The backend answers with the new strings and sends them to every window.
+    invoke('set_language', { language: languageSelect.value })
+      .then((next) => I18n.set(next))
+      .catch((e) => {
+        languageSelect.value = previous;
+        showGeneralError(notSaved(e));
+      });
   });
 
   // ── Enregistrement ──────────────────────────────────────────────────────
@@ -121,7 +153,7 @@
   });
   function updateFilenameExample() {
     const ext = format.value === 'png' ? 'png' : 'jpg';
-    $('filenameExample').textContent = `Date et heure de la capture, par exemple 2026-12-01T10-24-03_capture.${ext}`;
+    $('filenameExample').textContent = t('saving.filenames.desc', { example: `\u20682026-12-01T10-24-03_capture.${ext}\u2069` });
   }
 
   const clipboard = Controls.switchControl($('clipboardCopyToggle'), (enabled) => {
@@ -192,12 +224,13 @@
   for (const b of document.querySelectorAll('[data-link]')) {
     b.addEventListener('click', () => invoke('open_link', { target: b.dataset.link }));
   }
+  const labelLicences = () => { $('btnLicences').textContent = t($('licences').hidden ? 'action.show' : 'action.hide'); };
   $('btnLicences').addEventListener('click', async () => {
     const panel = $('licences');
     const open = panel.hidden;
     panel.hidden = !open;
     $('btnLicences').setAttribute('aria-expanded', String(open));
-    $('btnLicences').textContent = open ? 'Masquer' : 'Voir';
+    labelLicences();
     if (open && !$('licenceText').textContent) {
       try {
         $('licenceText').textContent = await (await fetch('fonts/OFL.txt')).text();
@@ -205,6 +238,24 @@
     }
     if (open) panel.scrollIntoView({ block: 'start' });
   });
+
+  let appInfo = null;
+  function labelVersion() {
+    if (appInfo) $('versionLine').textContent = t('about.version', { version: appInfo.version }) + (appInfo.store ? ' · Microsoft Store' : '');
+  }
+
+  // Texts built here (not from data-i18n): key names, examples, version.
+  function relabel() {
+    document.title = 'Capture Rider · ' + t('settings.title');
+    $('keysFullscreen').setAttribute('aria-label', `Windows + ${t('key.shift')} + ${t('key.prtscr')}`);
+    $('keysQuick').setAttribute('aria-label', t('key.prtscr'));
+    fillLanguages();
+    updateFilenameExample();
+    labelLicences();
+    labelVersion();
+    drawPreview();
+  }
+  I18n.onChange(relabel);
 
   // ── Load ────────────────────────────────────────────────────────────────
   async function load() {
@@ -227,9 +278,11 @@
     }
     try {
       const info = await invoke('get_app_info');
-      $('versionLine').textContent = `Version ${info.version}` + (info.store ? ' · Microsoft Store' : '');
+      appInfo = info;
+      labelVersion();
     } catch (_) { /* keep the placeholder */ }
   }
   theme.set(Theme.current());
+  relabel();
   load();
 })();

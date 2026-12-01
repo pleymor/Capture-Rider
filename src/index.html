@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <title>Capture Rider · Réglages</title>
   <script src="ui/theme.js"></script>
+  <script src="ui/i18n.js"></script>
   <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
@@ -13,89 +14,93 @@
       <span class="name">Capture Rider</span>
       <span class="where" data-tauri-drag-region></span>
       <div class="caption">
-        <button type="button" id="btnMinimize" aria-label="Réduire" title="Réduire" data-icon="minimize"></button>
-        <button type="button" id="btnClose" class="close" aria-label="Fermer (Capture Rider reste dans la zone de notification)" title="Fermer : Capture Rider reste dans la zone de notification" data-icon="caption_close"></button>
+        <button type="button" id="btnMinimize" aria-label="Réduire" title="Réduire" data-i18n-aria="settings.minimize" data-i18n-title="settings.minimize" data-icon="minimize"></button>
+        <button type="button" id="btnClose" class="close" aria-label="Fermer : Capture Rider reste dans la zone de notification" title="Fermer : Capture Rider reste dans la zone de notification" data-i18n-aria="settings.closeHint" data-i18n-title="settings.closeHint" data-icon="caption_close"></button>
       </div>
     </header>
 
-    <nav class="rail" aria-label="Réglages">
-      <button type="button" class="go" id="btnCapture" title="Capturer (Impr)" aria-keyshortcuts="PrintScreen">
-        <span data-icon="capture" data-size="22"></span><span>Capturer</span><small aria-hidden="true">Impr</small>
+    <nav class="rail" aria-label="Réglages" data-i18n-aria="settings.title">
+      <button type="button" class="go" id="btnCapture" title="Capturer (Impr)" data-i18n-title="settings.captureHint" data-i18n-args="key=key.prtscr" aria-keyshortcuts="PrintScreen">
+        <span data-icon="capture" data-size="22"></span><span data-i18n="action.capture">Capturer</span><small aria-hidden="true" data-i18n="key.prtscr">Impr</small>
       </button>
       <div class="div" role="presentation"></div>
-      <button type="button" class="tool" data-page="general" aria-current="page"><span data-icon="general" data-size="20"></span><span>Général</span></button>
-      <button type="button" class="tool" data-page="saving"><span data-icon="save" data-size="20"></span><span>Enregis&shy;trement</span></button>
-      <button type="button" class="tool" data-page="timestamp"><span data-icon="clock" data-size="20"></span><span>Horodatage</span></button>
+      <button type="button" class="tool" data-page="general" aria-current="page"><span data-icon="general" data-size="20"></span><span data-i18n="page.general">Général</span></button>
+      <button type="button" class="tool" data-page="saving"><span data-icon="save" data-size="20"></span><span data-i18n="page.saving">Enregis&shy;trement</span></button>
+      <button type="button" class="tool" data-page="timestamp"><span data-icon="clock" data-size="20"></span><span data-i18n="page.timestamp">Horodatage</span></button>
       <div class="grow"></div>
-      <button type="button" class="tool" data-page="about"><span data-icon="info" data-size="20"></span><span>À propos</span></button>
+      <button type="button" class="tool" data-page="about"><span data-icon="info" data-size="20"></span><span data-i18n="page.about">À propos</span></button>
     </nav>
 
     <main class="work">
       <!-- Général -->
       <section class="page" id="page-general" aria-labelledby="h-general">
-        <h1 id="h-general">Général</h1>
-        <h2 id="h-capture">Capturer</h2>
+        <h1 id="h-general" data-i18n="page.general">Général</h1>
+        <h2 id="h-capture" data-i18n="action.capture">Capturer</h2>
         <div class="group" role="group" aria-labelledby="h-capture">
-          <div class="srow"><span class="ico" data-icon="capture"></span><div class="st"><span>Capture d'écran</span><small>Fonctionne aussi dans les jeux en plein écran</small></div>
-            <span class="keys" aria-label="Windows + Maj + Impr"><span class="kbd">Win</span><span class="plus">+</span><span class="kbd">Maj</span><span class="plus">+</span><span class="kbd">Impr</span></span></div>
-          <div class="srow"><span class="ico" data-icon="keyboard"></span><div class="st"><span>Capture rapide</span><small>Hors jeux en plein écran</small></div>
-            <span class="keys" aria-label="Impr"><span class="kbd">Impr</span></span></div>
-          <div class="srow"><span class="ico" data-icon="mouse"></span><div class="st"><span>Icône de la zone de notification</span><small>Clic : capturer · Clic droit : menu</small></div></div>
+          <div class="srow"><span class="ico" data-icon="capture"></span><div class="st"><span data-i18n="general.fullscreen">Capture d'écran</span><small data-i18n="general.fullscreen.desc">Fonctionne aussi dans les jeux en plein écran</small></div>
+            <span class="keys" id="keysFullscreen" dir="ltr" aria-label="Windows + Maj + Impr"><span class="kbd">Win</span><span class="plus">+</span><span class="kbd" data-i18n="key.shift">Maj</span><span class="plus">+</span><span class="kbd" data-i18n="key.prtscr">Impr</span></span></div>
+          <div class="srow"><span class="ico" data-icon="keyboard"></span><div class="st"><span data-i18n="general.quick">Capture rapide</span><small data-i18n="general.quick.desc">Hors jeux en plein écran</small></div>
+            <span class="keys" id="keysQuick" dir="ltr" aria-label="Impr"><span class="kbd" data-i18n="key.prtscr">Impr</span></span></div>
+          <div class="srow"><span class="ico" data-icon="mouse"></span><div class="st"><span data-i18n="general.tray">Icône de la zone de notification</span><small data-i18n="general.tray.desc">Clic : capturer · Clic droit : menu</small></div></div>
         </div>
-        <h2 id="h-windows">Windows</h2>
+        <h2 id="h-windows" data-i18n="general.windows">Windows</h2>
         <div class="group" role="group" aria-labelledby="h-windows">
-          <div class="srow"><span class="ico" data-icon="power"></span><div class="st"><span id="l-autostart">Lancer au démarrage de Windows</span><small id="d-autostart">Capture Rider attend discrètement dans la zone de notification</small></div>
+          <div class="srow"><span class="ico" data-icon="power"></span><div class="st"><span id="l-autostart" data-i18n="general.autostart">Lancer au démarrage de Windows</span><small id="d-autostart" data-i18n="general.autostart.desc">Capture Rider attend discrètement dans la zone de notification</small></div>
             <button type="button" class="toggle" role="switch" aria-checked="false" id="autoStart" aria-labelledby="l-autostart" aria-describedby="d-autostart"></button></div>
-          <div class="srow"><span class="ico" data-icon="windows"></span><div class="st"><span id="l-prtscr">Réserver la touche Impr à Capture Rider</span><small id="d-prtscr">Désactive l'outil Capture d'écran de Windows sur cette touche (recommandé)</small></div>
-            <div class="end"><span class="chip warn" id="restartChip"><span data-icon="info" data-size="14"></span>Redémarrage de Windows requis</span>
+          <div class="srow"><span class="ico" data-icon="windows"></span><div class="st"><span id="l-prtscr" data-i18n="general.prtscr" data-i18n-args="key=key.prtscr">Réserver la touche Impr à Capture Rider</span><small id="d-prtscr" data-i18n="general.prtscr.desc">Désactive l'outil Capture d'écran de Windows sur cette touche (recommandé)</small></div>
+            <div class="end"><span class="chip warn" id="restartChip"><span data-icon="info" data-size="14"></span><span data-i18n="general.restart">Redémarrage de Windows requis</span></span>
             <button type="button" class="toggle" role="switch" aria-checked="false" id="disableWindowsPrtScr" aria-labelledby="l-prtscr" aria-describedby="d-prtscr restartChip"></button></div></div>
         </div>
         <p class="note err" id="generalError" role="alert" hidden></p>
-        <h2 id="h-look">Apparence</h2>
-        <div class="srow"><span class="ico" data-icon="theme"></span><div class="st"><span id="l-theme">Thème</span><small>Auto suit le thème de Windows</small></div>
-          <div class="seg" role="radiogroup" id="theme" aria-labelledby="l-theme">
-            <button type="button" role="radio" aria-checked="true" data-value="auto">Auto</button><button type="button" role="radio" aria-checked="false" data-value="light">Clair</button><button type="button" role="radio" aria-checked="false" data-value="dark">Sombre</button>
-          </div></div>
+        <h2 id="h-look" data-i18n="general.appearance">Apparence</h2>
+        <div class="group" role="group" aria-labelledby="h-look">
+          <div class="srow"><span class="ico" data-icon="theme"></span><div class="st"><span id="l-theme" data-i18n="general.theme">Thème</span><small data-i18n="general.theme.desc">Auto suit le thème de Windows</small></div>
+            <div class="seg" role="radiogroup" id="theme" aria-labelledby="l-theme">
+              <button type="button" role="radio" aria-checked="true" data-value="auto" data-i18n="general.theme.auto">Auto</button><button type="button" role="radio" aria-checked="false" data-value="light" data-i18n="general.theme.light">Clair</button><button type="button" role="radio" aria-checked="false" data-value="dark" data-i18n="general.theme.dark">Sombre</button>
+            </div></div>
+          <div class="srow"><span class="ico" data-icon="language"></span><div class="st"><label id="l-language" for="language" data-i18n="general.language">Langue</label><small id="d-language" data-i18n="general.language.desc">Menus, fenêtres et messages. Auto suit la langue d'affichage de Windows</small></div>
+            <span class="select"><select id="language" aria-describedby="d-language"></select><span data-icon="chev_down" data-size="12"></span></span></div>
+        </div>
       </section>
 
       <!-- Enregistrement -->
       <section class="page" id="page-saving" aria-labelledby="h-saving" hidden>
-        <h1 id="h-saving">Enregistrement</h1>
-        <h2 id="h-file">Fichier</h2>
+        <h1 id="h-saving" data-i18n="page.saving">Enregis&shy;trement</h1>
+        <h2 id="h-file" data-i18n="saving.file">Fichier</h2>
         <div class="group" role="group" aria-labelledby="h-file">
-          <div class="srow"><span class="ico" data-icon="folder"></span><div class="st"><span id="l-folder">Dossier</span><span class="path" id="currentPath">Chargement…</span></div>
-            <div class="end"><button type="button" class="btn sm" id="btnChangeFolder" aria-describedby="l-folder">Changer…</button>
-            <button type="button" class="ib" id="btnResetFolder" title="Revenir au dossier par défaut" aria-label="Revenir au dossier par défaut" data-icon="reset"></button></div></div>
-          <div class="srow"><span class="ico" data-icon="image"></span><div class="st"><span id="l-format">Format</span><small>PNG : net, sans perte · JPEG : fichiers plus légers</small></div>
+          <div class="srow"><span class="ico" data-icon="folder"></span><div class="st"><span id="l-folder" data-i18n="saving.folder">Dossier</span><span class="path" id="currentPath" dir="auto" data-i18n="common.loading">Chargement…</span></div>
+            <div class="end"><button type="button" class="btn sm" id="btnChangeFolder" aria-describedby="l-folder" data-i18n="action.change">Changer…</button>
+            <button type="button" class="ib" id="btnResetFolder" title="Revenir au dossier par défaut" aria-label="Revenir au dossier par défaut" data-i18n-title="saving.resetFolder" data-i18n-aria="saving.resetFolder" data-icon="reset"></button></div></div>
+          <div class="srow"><span class="ico" data-icon="image"></span><div class="st"><span id="l-format" data-i18n="saving.format">Format</span><small data-i18n="saving.format.desc">PNG : net, sans perte · JPEG : fichiers plus légers</small></div>
             <div class="seg" role="radiogroup" id="imageFormat" aria-labelledby="l-format">
               <button type="button" role="radio" aria-checked="false" data-value="png">PNG</button><button type="button" role="radio" aria-checked="false" data-value="jpg">JPEG</button>
             </div></div>
-          <div class="srow"><span class="ico" data-icon="licence"></span><div class="st"><span>Nom des fichiers</span><small id="filenameExample">Date et heure de la capture, par exemple 2026-12-01T10-24-03_capture.png</small></div></div>
+          <div class="srow"><span class="ico" data-icon="licence"></span><div class="st"><span data-i18n="saving.filenames">Nom des fichiers</span><small id="filenameExample">Date et heure de la capture, par exemple 2026-12-01T10-24-03_capture.png</small></div></div>
         </div>
-        <h2 id="h-after">Après la capture</h2>
+        <h2 id="h-after" data-i18n="saving.after">Après la capture</h2>
         <div class="group" role="group" aria-labelledby="h-after">
-          <div class="srow"><span class="ico" data-icon="copy"></span><div class="st"><span id="l-clip">Copier aussi dans le presse-papiers</span><small>À chaque enregistrement</small></div>
+          <div class="srow"><span class="ico" data-icon="copy"></span><div class="st"><span id="l-clip" data-i18n="saving.clipboard">Copier aussi dans le presse-papiers</span><small data-i18n="saving.clipboard.desc">À chaque enregistrement</small></div>
             <button type="button" class="toggle" role="switch" aria-checked="true" id="clipboardCopyToggle" aria-labelledby="l-clip"></button></div>
-          <div class="srow"><span class="ico" data-icon="bell"></span><div class="st"><span id="l-confirm">Confirmer l'enregistrement</span><small id="d-confirm">Une notification avec Ouvrir et Afficher dans le dossier</small></div>
+          <div class="srow"><span class="ico" data-icon="bell"></span><div class="st"><span id="l-confirm" data-i18n="saving.confirm">Confirmer l'enregistrement</span><small id="d-confirm" data-i18n="saving.confirm.desc" data-i18n-args="open=action.open;folder=toast.folder">Une notification avec Ouvrir et Afficher dans le dossier</small></div>
             <button type="button" class="toggle" role="switch" aria-checked="true" id="confirmCapture" aria-labelledby="l-confirm" aria-describedby="d-confirm"></button></div>
         </div>
         <p class="note err" id="savingError" role="alert" hidden></p>
-        <p class="note" style="margin-top:6px"><span data-icon="check"></span><span>Les réglages s'appliquent tout de suite.</span></p>
+        <p class="note" style="margin-top:6px"><span data-icon="check"></span><span data-i18n="saving.applied">Les réglages s'appliquent tout de suite.</span></p>
       </section>
 
       <!-- Horodatage -->
       <section class="page" id="page-timestamp" aria-labelledby="h-timestamp" hidden>
-        <div class="page-head"><h1 id="h-timestamp">Horodatage</h1><label id="l-ts" for="timestampEnabled">Ajouter la date et l'heure</label>
+        <div class="page-head"><h1 id="h-timestamp" data-i18n="page.timestamp">Horodatage</h1><label id="l-ts" for="timestampEnabled" data-i18n="timestamp.enable">Ajouter la date et l'heure</label>
           <button type="button" class="toggle" role="switch" aria-checked="true" id="timestampEnabled" aria-labelledby="l-ts"></button></div>
-        <div style="display:grid;grid-template-columns:1fr 250px;gap:16px;align-items:start;margin-top:4px">
+        <div class="ts-layout">
           <div class="group" style="padding:16px 18px">
             <div class="ctl-grid" id="timestampForm"></div>
-            <div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="btn ghost sm" id="btnResetTimestamp"><span data-icon="reset"></span>Valeurs par défaut</button></div>
+            <div class="ts-reset"><button type="button" class="btn ghost sm" id="btnResetTimestamp"><span data-icon="reset"></span><span data-i18n="timestamp.reset">Valeurs par défaut</span></button></div>
           </div>
           <div class="preview">
-            <b id="l-preview">Aperçu</b>
+            <b id="l-preview" data-i18n="timestamp.preview">Aperçu</b>
             <div class="shot"><canvas id="previewCanvas" width="222" height="184" role="img" aria-labelledby="l-preview" aria-describedby="previewText"></canvas></div>
-            <small id="previewText">Le même aperçu s'affiche sur la zone pendant la capture, et chaque capture peut le modifier.</small>
+            <small id="previewText" data-i18n="timestamp.preview.desc">Le même aperçu s'affiche sur la zone pendant la capture, et chaque capture peut le modifier.</small>
           </div>
         </div>
         <p class="note err" id="timestampError" role="alert" hidden></p>
@@ -103,20 +108,20 @@
 
       <!-- À propos -->
       <section class="page" id="page-about" aria-labelledby="h-about" hidden>
-        <h1 id="h-about">À propos</h1>
-        <div class="hero"><span data-icon="logo" data-size="64"></span><div><h2>Capture Rider</h2><p id="versionLine">Version</p><p>Captures d'écran horodatées, sur tous vos écrans.</p></div></div>
+        <h1 id="h-about" data-i18n="page.about">À propos</h1>
+        <div class="hero"><span data-icon="logo" data-size="64"></span><div><h2>Capture Rider</h2><p id="versionLine">Version</p><p data-i18n="about.tagline">Captures d'écran horodatées, sur tous vos écrans.</p></div></div>
         <div class="group" style="margin-top:8px" id="aboutLinks">
-          <div class="srow"><span class="ico" data-icon="shield"></span><div class="st"><span>Confidentialité</span><small>Aucune donnée ne quitte votre PC</small></div>
-            <button type="button" class="btn sm" data-link="privacy">Lire la politique<span data-icon="external" data-size="14"></span></button></div>
-          <div class="srow"><span class="ico" data-icon="licence"></span><div class="st"><span>Licences</span><small>Bricolage Grotesque (SIL OFL 1.1) et bibliothèques open source</small></div>
+          <div class="srow"><span class="ico" data-icon="shield"></span><div class="st"><span data-i18n="about.privacy">Confidentialité</span><small data-i18n="about.privacy.desc">Aucune donnée ne quitte votre PC</small></div>
+            <button type="button" class="btn sm" data-link="privacy"><span data-i18n="about.privacy.read">Lire la politique</span><span data-icon="external" data-size="14"></span></button></div>
+          <div class="srow"><span class="ico" data-icon="licence"></span><div class="st"><span data-i18n="about.licences">Licences</span><small data-i18n="about.licences.desc">Bricolage Grotesque (SIL OFL 1.1) et bibliothèques open source</small></div>
             <button type="button" class="btn sm" id="btnLicences" aria-expanded="false" aria-controls="licences">Voir</button></div>
-          <div class="srow"><span class="ico" data-icon="code"></span><div class="st"><span>Code source et signalement de bugs</span><small>GitHub</small></div>
-            <button type="button" class="btn sm" data-link="source">Ouvrir<span data-icon="external" data-size="14"></span></button></div>
+          <div class="srow"><span class="ico" data-icon="code"></span><div class="st"><span data-i18n="about.source">Code source et signalement de bugs</span><small>GitHub</small></div>
+            <button type="button" class="btn sm" data-link="source"><span data-i18n="action.open">Ouvrir</span><span data-icon="external" data-size="14"></span></button></div>
         </div>
         <div id="licences" hidden>
           <h2>Bricolage Grotesque</h2>
-          <p class="note">Police d'affichage, © 2022 The Bricolage Grotesque Project Authors, sous licence SIL Open Font License 1.1. Capture Rider est construit avec Tauri, image, imageproc, arboard, chrono et d'autres bibliothèques open source sous licences MIT ou Apache 2.0.</p>
-          <pre class="licence-text" id="licenceText"></pre>
+          <p class="note" data-i18n="about.licences.text">Police d'affichage, © 2022 The Bricolage Grotesque Project Authors, sous licence SIL Open Font License 1.1. Capture Rider est construit avec Tauri, image, imageproc, arboard, chrono et d'autres bibliothèques open source sous licences MIT ou Apache 2.0.</p>
+          <pre class="licence-text" id="licenceText" dir="ltr"></pre>
         </div>
       </section>
     </main>
