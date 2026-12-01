@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const pages = ['index.html', 'filename-dialog.html'];
+// The settings window (index.html) now has a fixed size and scrolling pages
+// (tests/settings-window.test.js).
+const pages = ['filename-dialog.html'];
 
 function styleOf(html) {
   return html.match(/<style>([\s\S]*?)<\/style>/)[1];

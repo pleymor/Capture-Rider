@@ -1096,9 +1096,19 @@ async fn get_selection_bounds(state: State<'_, AppState>) -> Result<Option<Selec
     Ok(state.selection_bounds.lock().unwrap().clone())
 }
 
+/// Logical size of the settings window: 880 x 660 as designed, shrunk to fit
+/// the work area (keeping 40 px free), never below 640 x 480. Pages scroll.
+fn settings_window_size(work_width: f64, work_height: f64) -> (f64, f64) {
+    const MARGIN: f64 = 40.0;
+    let w = (work_width - MARGIN).clamp(640.0, 880.0);
+    let h = (work_height - MARGIN).clamp(480.0, 660.0);
+    (w, h)
+}
+
 fn open_main_window(app: &AppHandle) -> Result<(), String> {
     println!("[LOG] {} open_main_window called", Local::now().format("%H:%M:%S%.3f"));
     if let Some(window) = app.get_webview_window("main") {
+        window.unminimize().map_err(|e| e.to_string())?;
         window.show().map_err(|e| e.to_string())?;
         window.set_focus().map_err(|e| e.to_string())?;
         return Ok(());
@@ -1107,10 +1117,24 @@ fn open_main_window(app: &AppHandle) -> Result<(), String> {
     let icon_bytes = include_bytes!("../icons/32x32.png");
     let icon = Image::from_bytes(icon_bytes).map_err(|e| e.to_string())?;
 
+    let (width, height) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| {
+            let area = m.work_area();
+            let scale = m.scale_factor();
+            settings_window_size(area.size.width as f64 / scale, area.size.height as f64 / scale)
+        })
+        .unwrap_or((880.0, 660.0));
+
+    // Frameless: the page draws its own title bar (drag region, Réduire,
+    // Fermer, which hides the window to the tray).
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("Smart PrtScr")
         .icon(icon).map_err(|e| e.to_string())?
-        .inner_size(450.0, 300.0)
+        .inner_size(width, height)
+        .min_inner_size(640.0, 480.0)
         .resizable(true)
         .decorations(false)
         .center()
@@ -1118,6 +1142,65 @@ fn open_main_window(app: &AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
 
     Ok(())
+}
+
+/// Version and install flavour, for the About page.
+#[derive(Clone, Serialize, Debug)]
+pub struct AppInfo {
+    pub version: String,
+    /// Installed from the Microsoft Store (MSIX package).
+    pub store: bool,
+}
+
+#[tauri::command]
+async fn get_app_info(app: AppHandle) -> Result<AppInfo, String> {
+    Ok(AppInfo {
+        version: app.package_info().version.to_string(),
+        store: autostart::is_packaged(),
+    })
+}
+
+/// The only pages the About page may open in the browser.
+fn link_url(target: &str) -> Option<&'static str> {
+    match target {
+        "privacy" => Some("https://github.com/pleymor/Smart-PrtScr/blob/main/PRIVACY.md"),
+        "source" => Some("https://github.com/pleymor/Smart-PrtScr"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+async fn open_link(target: String) -> Result<(), String> {
+    let url = link_url(&target).ok_or("Lien inconnu")?;
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = url;
+    Ok(())
+}
+
+/// "Capturer" in the settings rail: hide the settings first so they are not
+/// in the screenshot, then start the capture.
+#[tauri::command]
+async fn capture_from_settings(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("main") {
+        window.hide().map_err(|e| e.to_string())?;
+        // Let the compositor repaint the desktop without the window.
+        tokio_sleep_ms(250).await;
+    }
+    open_selection_window(&app, &state)
+}
+
+async fn tokio_sleep_ms(ms: u64) {
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        std::thread::sleep(std::time::Duration::from_millis(ms))
+    })
+    .await;
 }
 
 #[tauri::command]
@@ -1207,6 +1290,9 @@ pub fn run() {
             get_all_settings,
             get_theme,
             set_theme,
+            get_app_info,
+            open_link,
+            capture_from_settings,
             get_save_path,
             set_save_path,
             reset_save_path,
@@ -1416,6 +1502,28 @@ mod tests {
         assert_eq!(normalize_theme(Some("light")), "light");
         assert_eq!(normalize_theme(Some("dark")), "dark");
         assert_eq!(normalize_theme(Some("auto")), "auto");
+    }
+
+    #[test]
+    fn settings_window_is_880_by_660_when_the_screen_allows_it() {
+        assert_eq!(settings_window_size(1920.0, 1032.0), (880.0, 660.0));
+    }
+
+    #[test]
+    fn settings_window_shrinks_on_small_screens_but_keeps_a_usable_minimum() {
+        // 1366x768 at 125 %: about 1093x582 logical pixels of work area.
+        assert_eq!(settings_window_size(1093.0, 582.0), (880.0, 542.0));
+        assert_eq!(settings_window_size(600.0, 400.0), (640.0, 480.0));
+    }
+
+    #[test]
+    fn only_known_links_can_be_opened_from_the_about_page() {
+        assert_eq!(
+            link_url("privacy"),
+            Some("https://github.com/pleymor/Smart-PrtScr/blob/main/PRIVACY.md")
+        );
+        assert_eq!(link_url("source"), Some("https://github.com/pleymor/Smart-PrtScr"));
+        assert_eq!(link_url("file:///C:/Windows/System32/cmd.exe"), None);
     }
 
     #[test]
