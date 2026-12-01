@@ -546,5 +546,7 @@
     }
     draw();
   }
+  // The stored theme setting (the cached copy may be missing or stale).
+  invoke('get_theme').then((t) => { if (t) Theme.set(t); }).catch(() => {});
   start();
 })();
