@@ -34,6 +34,7 @@ test('args', () => {
   assert.deepEqual(o, { dryRun: false, packageOnly: true, replacePending: true, commit: false, pollMinutes: 5, msix: 'a.msix', tag: 'v2.0.5', releaseNotes: 'n.md' });
   assert.throws(() => S.parseArgs(['--bogus']), /unknown option/);
   assert.throws(() => S.parseArgs(['--msix']), /needs a value/);
+  assert.throws(() => S.parseArgs(['--poll-minutes', 'abc']), /needs a number of minutes/);
 });
 
 function fakeClient({ pending = null, statuses = ['CommitStarted', 'PreProcessing', 'Certification'], failUpdate = false } = {}) {

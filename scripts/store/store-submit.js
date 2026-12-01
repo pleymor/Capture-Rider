@@ -54,7 +54,12 @@ function parseArgs(argv) {
       case '--msix': opts.msix = val(); break;
       case '--tag': opts.tag = val(); break;
       case '--release-notes': opts.releaseNotes = val(); break;
-      case '--poll-minutes': opts.pollMinutes = Number(val()); break;
+      case '--poll-minutes': {
+        const v = val();
+        opts.pollMinutes = Number(v);
+        if (!Number.isFinite(opts.pollMinutes) || opts.pollMinutes < 0) throw new Error(`--poll-minutes needs a number of minutes, got '${v}'`);
+        break;
+      }
       case '--out': opts.out = val(); break;
       case '--help': case '-h': opts.help = true; break;
       default: throw new Error(`unknown option ${a}`);
