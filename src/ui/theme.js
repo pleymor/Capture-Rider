@@ -12,6 +12,7 @@
     api.boot();
   }
 })(typeof self !== 'undefined' ? self : this, function () {
+  // Old name kept on purpose: the stored theme survives the rename.
   const STORAGE_KEY = 'smart-prtscr.theme';
   const SETTINGS = ['auto', 'light', 'dark'];
   const QUERY = '(prefers-color-scheme: dark)';

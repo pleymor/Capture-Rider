@@ -1,16 +1,16 @@
-# Privacy Policy for smart-prtscr
+# Privacy Policy for Capture Rider
 
 **Last updated: December 9, 2024**
 
 ## Overview
 
-smart-prtscr is a screenshot capture tool for Windows. Your privacy is important to us.
+Capture Rider (formerly Smart PrtScr) is a screenshot capture tool for Windows. Your privacy is important to us.
 
 ## Data Collection
 
 **We do not collect any personal data.**
 
-smart-prtscr:
+Capture Rider:
 - Does NOT collect, store, or transmit any personal information
 - Does NOT track your usage or behavior
 - Does NOT connect to the internet
@@ -28,7 +28,7 @@ The app requires the following permissions:
 
 ## Third-Party Services
 
-smart-prtscr does not use any third-party services or APIs.
+Capture Rider does not use any third-party services or APIs.
 
 ## Contact
 

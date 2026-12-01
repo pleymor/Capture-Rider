@@ -1,4 +1,6 @@
-# Smart PrtScr
+# Capture Rider
+
+Formerly **Smart PrtScr**.
 
 A lightweight screenshot tool for Windows with real-time timestamp preview, multi-monitor support, and system tray integration.
 
@@ -24,14 +26,14 @@ A lightweight screenshot tool for Windows with real-time timestamp preview, mult
 
 ### Option 1: Microsoft Store (Recommended)
 
-Install **Smart PrtScr** from the Microsoft Store: updates are automatic.
+Install **Capture Rider** from the Microsoft Store: updates are automatic (an installed Smart PrtScr updates to Capture Rider in place).
 
 ### Option 2: Installer or portable exe
 
 From the [latest GitHub release](https://github.com/pleymor/Smart-PrtScr/releases/latest):
 
-- `smart-prtscr-<version>-win-x64-setup.exe`: installer (starts the app once installed)
-- `smart-prtscr-portable-<version>-win-x64.exe`: portable, place it anywhere and double-click it (needs the Microsoft Edge WebView2 runtime, preinstalled on Windows 11)
+- `capture-rider-<version>-win-x64-setup.exe`: installer (starts the app once installed; over Smart PrtScr, it closes Smart PrtScr and removes its old install, keeping settings, saved folder and launch at startup)
+- `capture-rider-portable-<version>-win-x64.exe`: portable, place it anywhere and double-click it (needs the Microsoft Edge WebView2 runtime, preinstalled on Windows 11)
 
 ### Option 3: Build from Source
 
@@ -92,7 +94,7 @@ Right-click the tray icon to:
 
 The settings window (tray menu > **Réglages…**) has four pages:
 
-- **Général**: shortcuts, launch at Windows startup, reserving the PrintScreen key for Smart PrtScr (Windows restart required), and the theme (Auto follows Windows, Clair, Sombre)
+- **Général**: shortcuts, launch at Windows startup, reserving the PrintScreen key for Capture Rider (Windows restart required), and the theme (Auto follows Windows, Clair, Sombre)
 - **Enregistrement**: save folder (default `Pictures/Screenshots`), PNG (best quality) or JPEG (smaller files), copy to the clipboard, and the confirmation after a capture (with it off, the saved file is shown in Explorer)
 - **Horodatage**: the timestamp options with a live preview
 - **À propos**: version, privacy policy, licences and source code
@@ -100,6 +102,17 @@ The settings window (tray menu > **Réglages…**) has four pages:
 File names are generated from the date and time (`2026-12-01T10-24-03_capture.png`); a custom name can be typed in the capture options.
 
 The display typeface, Bricolage Grotesque, is bundled under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`).
+
+## Renamed from Smart PrtScr
+
+The app was called Smart PrtScr. Everything users see now says Capture Rider, but these stay as they were on purpose, so that existing installs and the Microsoft Store product keep updating in place:
+
+- MSIX identity `Pleymor.smart-prtscr` and its publisher (the Store product), and the startup task id `SmartPrtScrStartup` (the user's launch-at-startup choice)
+- Tauri identifier `com.pleymor.smartprtscr`: settings in `%APPDATA%\com.pleymor.smartprtscr\settings.json`, single instance
+- MSI upgrade code, pinned in `tauri.conf.json` to the value derived from the old name
+- The `smart-prtscr` value under `HKCU\...\Run` (installer build) and the `smart-prtscr.theme` theme key
+
+The executable is now `capture-rider.exe`. On upgrade, the NSIS installer removes the old Smart PrtScr install (`src-tauri/windows/installer-hooks.nsh`), and the app points an existing launch-at-startup entry at the new executable when it starts.
 
 ## Requirements
 

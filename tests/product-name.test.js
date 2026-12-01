@@ -1,0 +1,54 @@
+// The app is called Capture Rider (formerly Smart PrtScr): every name a user
+// can see says so. Internal keys that tie existing installs together keep the
+// old spelling on purpose (see src-tauri/src/identity.rs).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const src = path.join(root, 'src');
+const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
+const pages = fs.readdirSync(src).filter((f) => f.endsWith('.html'));
+const lib = read('src-tauri', 'src', 'lib.rs');
+const OLD = /Smart[ -]?PrtScr/i;
+
+test('every window title starts with Capture Rider', () => {
+  for (const page of pages) {
+    const title = read('src', page).match(/<title>([^<]*)<\/title>/);
+    assert.ok(title, `${page} has a <title>`);
+    assert.match(title[1], /^Capture Rider( · .+)?$/, page);
+  }
+});
+
+test('no page shows the old name', () => {
+  for (const page of pages) assert.doesNotMatch(read('src', page), OLD, page);
+});
+
+test('backend windows, tray tooltip and tray menu use the new name', () => {
+  const titles = [...lib.matchAll(/\.title\("([^"]+)"\)/g)].map((m) => m[1]);
+  assert.ok(titles.length > 0);
+  for (const t of titles) assert.match(t, /^Capture Rider/, t);
+  assert.match(lib, /\.tooltip\("Capture Rider /);
+  assert.match(lib, /"Quitter Capture Rider"/);
+  // Only the internal hotkey window class keeps the old spelling, besides the
+  // GitHub links (the repository is not renamed; GitHub redirects if it is).
+  const strings = [...lib.matchAll(/"([^"\n]*)"/g)]
+    .map((m) => m[1])
+    .filter((s) => OLD.test(s) && !s.startsWith('https://github.com/pleymor/Smart-PrtScr'));
+  assert.deepEqual(strings, ['SmartPrtScrHotkey\\0']);
+});
+
+test('the Store listing uses the new name in both languages and keeps the old one findable', () => {
+  const meta = JSON.parse(read('store-metadata.json'));
+  for (const lang of ['en-us', 'fr-fr']) {
+    const listing = meta.listings[lang].baseListing;
+    assert.equal(listing.title, 'Capture Rider', lang);
+    assert.match(listing.description, /Smart PrtScr/, `${lang}: mention "formerly Smart PrtScr"`);
+    assert.ok(listing.keywords.includes('Smart PrtScr'), `${lang}: old name kept as a keyword`);
+  }
+});
+
+test('the theme key in localStorage keeps its old name so the stored theme survives', () => {
+  assert.match(read('src', 'ui', 'theme.js'), /STORAGE_KEY = 'smart-prtscr\.theme'/);
+});

@@ -163,7 +163,7 @@ pub const TRAY_MENU: [Option<TrayEntry>; 6] = [
     None,
     Some(TrayEntry { id: "open", label: "Réglages…", icon: "general" }),
     None,
-    Some(TrayEntry { id: "quit", label: "Quitter Smart PrtScr", icon: "quit" }),
+    Some(TrayEntry { id: "quit", label: "Quitter Capture Rider", icon: "quit" }),
 ];
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -1132,7 +1132,7 @@ fn show_toast<R: Runtime>(app: &AppHandle<R>, info: ToastInfo) -> Result<(), Str
         return app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string());
     }
     let window = WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("toast.html".into()))
-        .title("Smart PrtScr")
+        .title("Capture Rider")
         .decorations(false)
         .transparent(true)
         .shadow(false)
@@ -1330,7 +1330,7 @@ fn open_selection_window(app: &AppHandle, state: &State<'_, AppState>) -> Result
 
     // Write BMP to temp file for fast loading via asset protocol
     let t4 = Instant::now();
-    let temp_path = std::env::temp_dir().join("smart-prtscr-preview.bmp");
+    let temp_path = std::env::temp_dir().join("capture-rider-preview.bmp");
     composed.image.save(&temp_path).map_err(|e| e.to_string())?;
     let temp_path_str = temp_path.to_string_lossy().to_string();
     println!("[PERF] {} BMP save to temp file took {:?}", Local::now().format("%H:%M:%S%.3f"), t4.elapsed());
@@ -1387,7 +1387,7 @@ fn create_selection_window<R: Runtime>(app: &AppHandle<R>, bounds: Rect) -> Resu
         *state.desktop_bounds.lock().unwrap() = Some(bounds);
     }
     let window = WebviewWindowBuilder::new(app, "selection", WebviewUrl::App("selection.html".into()))
-        .title("Selection")
+        .title("Capture Rider · Capture")
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
@@ -1449,7 +1449,7 @@ fn open_main_window(app: &AppHandle) -> Result<(), String> {
     // Frameless: the page draws its own title bar (drag region, Réduire,
     // Fermer, which hides the window to the tray).
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .title("Smart PrtScr")
+        .title("Capture Rider")
         .icon(icon).map_err(|e| e.to_string())?
         .inner_size(width, height)
         .min_inner_size(640.0, 480.0)
@@ -1654,7 +1654,7 @@ pub fn run() {
                 .icon(icon)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .tooltip("Smart PrtScr - Clic : capturer | Clic droit : menu")
+                .tooltip("Capture Rider - Clic : capturer | Clic droit : menu")
                 .on_menu_event(move |app, event| {
                     match event.id().as_ref() {
                         "open" => {
@@ -1894,7 +1894,7 @@ mod tests {
                 None,
                 Some(("open", "Réglages…")),
                 None,
-                Some(("quit", "Quitter Smart PrtScr")),
+                Some(("quit", "Quitter Capture Rider")),
             ]
         );
     }

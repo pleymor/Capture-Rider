@@ -1,4 +1,4 @@
-/* Smart PrtScr, Rider family (PDF Rider direction C, adapted to a screenshot tool).
+/* Capture Rider, Rider family (PDF Rider direction C, adapted to a screenshot tool).
  * Same frame, neutrals, type and shapes as PDF Rider; the accent is the app's
  * own cobalt, evolved from the logo. Bricolage Grotesque is for display text
  * only (page titles, sheet title, About hero, app name); UI text stays in
@@ -19,7 +19,7 @@
   --frame-text: #f4eff7;
   --frame-muted: #b1a6b9;
   --frame-line: #4a4151;
-  /* Accent: Smart PrtScr cobalt */
+  /* Accent: Capture Rider cobalt */
   --brand: #2f55d4;
   --brand-hover: #2445b5;
   --on-brand: #ffffff;

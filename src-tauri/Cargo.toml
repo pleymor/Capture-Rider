@@ -1,7 +1,7 @@
 [package]
-name = "smart-prtscr"
+name = "capture-rider"
 version = "2.0.3"
-description = "Smart PrtScr - Screenshot tool with timestamp overlay"
+description = "Capture Rider - Screenshot tool with timestamp overlay"
 authors = ["Pleymor"]
 license = "MIT"
 repository = ""

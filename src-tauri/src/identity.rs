@@ -12,6 +12,9 @@
 //! - MSIX `StartupTask` `TaskId`: the user's launch-at-startup choice is
 //!   attached to it.
 
+/// The name users see (formerly "Smart PrtScr").
+pub const PRODUCT_NAME: &str = "Capture Rider";
+
 /// Tauri `identifier`.
 pub const BUNDLE_IDENTIFIER: &str = "com.pleymor.smartprtscr";
 
@@ -54,5 +57,21 @@ mod tests {
     fn msix_identity_is_kept_so_the_store_update_reaches_existing_users() {
         assert!(MANIFEST.contains(&format!(r#"Name="{}""#, MSIX_IDENTITY_NAME)));
         assert!(MANIFEST.contains(&format!(r#"Publisher="{}""#, MSIX_PUBLISHER)));
+    }
+
+    #[test]
+    fn product_is_called_capture_rider_everywhere_users_see_it() {
+        assert_eq!(tauri_conf()["productName"], PRODUCT_NAME);
+        // Package DisplayName (must be a name reserved for this product in
+        // Partner Center), Start menu tile, and Task Manager > Startup apps.
+        assert!(MANIFEST.contains(&format!("<DisplayName>{}</DisplayName>", PRODUCT_NAME)));
+        assert!(MANIFEST.contains(&format!(r#"DisplayName="{}""#, PRODUCT_NAME)));
+        assert!(
+            !MANIFEST.contains("DisplayName=\"smart-prtscr\"")
+                && !MANIFEST.contains("DisplayName=\"Smart PrtScr\""),
+            "every DisplayName in AppxManifest.xml must be the new name"
+        );
+        let cargo = include_str!("../Cargo.toml");
+        assert!(cargo.contains(r#"name = "capture-rider""#));
     }
 }

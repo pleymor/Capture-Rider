@@ -1,4 +1,4 @@
-// 16 px stroke icons (PDF Rider family style) and the Smart PrtScr mark.
+// 16 px stroke icons (PDF Rider family style) and the Capture Rider mark.
 // Fill elements with data-icon="name" (and optional data-size) by calling
 // Icons.hydrate(root). Loaded as a classic <script> and by node tests.
 (function (root, factory) {

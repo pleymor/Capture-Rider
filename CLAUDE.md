@@ -1,5 +1,6 @@
 - write commit messages and code in english
 - don't mention claude in commit messages
+- the app is called Capture Rider (formerly Smart PrtScr). Never change the identity values kept from the old name (MSIX Identity and Publisher, Tauri identifier, WiX upgradeCode, StartupTask TaskId, the `smart-prtscr` Run value, the `smart-prtscr.theme` key): existing installs and the Store product depend on them. See src-tauri/src/identity.rs
 
 ## Release
 

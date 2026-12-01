@@ -493,6 +493,10 @@ mod tests {
             manifest.contains(&format!(r#"TaskId="{}""#, STARTUP_TASK_ID)),
             "StartupTask TaskId in AppxManifest.xml must equal STARTUP_TASK_ID"
         );
-        assert!(manifest.contains(r#"Executable="smart-prtscr.exe""#));
+        // Startup task kept: the user's on/off choice is attached to the TaskId.
+        assert_eq!(STARTUP_TASK_ID, "SmartPrtScrStartup");
+        assert!(manifest.contains(r#"DisplayName="Capture Rider" />"#));
+        assert_eq!(manifest.matches(r#"Executable="capture-rider.exe""#).count(), 2);
+        assert!(!manifest.contains(LEGACY_EXE_NAME));
     }
 }

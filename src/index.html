@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Smart PrtScr · Réglages</title>
+  <title>Capture Rider · Réglages</title>
   <script src="ui/theme.js"></script>
   <link rel="stylesheet" href="styles/app.css">
 </head>
@@ -10,11 +10,11 @@
   <div class="window">
     <header class="titlebar" data-tauri-drag-region>
       <span data-icon="logo" data-size="22"></span>
-      <span class="name">Smart PrtScr</span>
+      <span class="name">Capture Rider</span>
       <span class="where" data-tauri-drag-region></span>
       <div class="caption">
         <button type="button" id="btnMinimize" aria-label="Réduire" title="Réduire" data-icon="minimize"></button>
-        <button type="button" id="btnClose" class="close" aria-label="Fermer (Smart PrtScr reste dans la zone de notification)" title="Fermer : Smart PrtScr reste dans la zone de notification" data-icon="caption_close"></button>
+        <button type="button" id="btnClose" class="close" aria-label="Fermer (Capture Rider reste dans la zone de notification)" title="Fermer : Capture Rider reste dans la zone de notification" data-icon="caption_close"></button>
       </div>
     </header>
 
@@ -44,9 +44,9 @@
         </div>
         <h2 id="h-windows">Windows</h2>
         <div class="group" role="group" aria-labelledby="h-windows">
-          <div class="srow"><span class="ico" data-icon="power"></span><div class="st"><span id="l-autostart">Lancer au démarrage de Windows</span><small id="d-autostart">Smart PrtScr attend discrètement dans la zone de notification</small></div>
+          <div class="srow"><span class="ico" data-icon="power"></span><div class="st"><span id="l-autostart">Lancer au démarrage de Windows</span><small id="d-autostart">Capture Rider attend discrètement dans la zone de notification</small></div>
             <button type="button" class="toggle" role="switch" aria-checked="false" id="autoStart" aria-labelledby="l-autostart" aria-describedby="d-autostart"></button></div>
-          <div class="srow"><span class="ico" data-icon="windows"></span><div class="st"><span id="l-prtscr">Réserver la touche Impr à Smart PrtScr</span><small id="d-prtscr">Désactive l'outil Capture d'écran de Windows sur cette touche (recommandé)</small></div>
+          <div class="srow"><span class="ico" data-icon="windows"></span><div class="st"><span id="l-prtscr">Réserver la touche Impr à Capture Rider</span><small id="d-prtscr">Désactive l'outil Capture d'écran de Windows sur cette touche (recommandé)</small></div>
             <div class="end"><span class="chip warn" id="restartChip"><span data-icon="info" data-size="14"></span>Redémarrage de Windows requis</span>
             <button type="button" class="toggle" role="switch" aria-checked="false" id="disableWindowsPrtScr" aria-labelledby="l-prtscr" aria-describedby="d-prtscr restartChip"></button></div></div>
         </div>
@@ -102,7 +102,7 @@
       <!-- À propos -->
       <section class="page" id="page-about" aria-labelledby="h-about" hidden>
         <h1 id="h-about">À propos</h1>
-        <div class="hero"><span data-icon="logo" data-size="64"></span><div><h2>Smart PrtScr</h2><p id="versionLine">Version</p><p>Captures d'écran horodatées, sur tous vos écrans.</p></div></div>
+        <div class="hero"><span data-icon="logo" data-size="64"></span><div><h2>Capture Rider</h2><p id="versionLine">Version</p><p>Captures d'écran horodatées, sur tous vos écrans.</p></div></div>
         <div class="group" style="margin-top:8px" id="aboutLinks">
           <div class="srow"><span class="ico" data-icon="shield"></span><div class="st"><span>Confidentialité</span><small>Aucune donnée ne quitte votre PC</small></div>
             <button type="button" class="btn sm" data-link="privacy">Lire la politique<span data-icon="external" data-size="14"></span></button></div>
@@ -113,7 +113,7 @@
         </div>
         <div id="licences" hidden>
           <h2>Bricolage Grotesque</h2>
-          <p class="note">Police d'affichage, © 2022 The Bricolage Grotesque Project Authors, sous licence SIL Open Font License 1.1. Smart PrtScr est construit avec Tauri, image, imageproc, arboard, chrono et d'autres bibliothèques open source sous licences MIT ou Apache 2.0.</p>
+          <p class="note">Police d'affichage, © 2022 The Bricolage Grotesque Project Authors, sous licence SIL Open Font License 1.1. Capture Rider est construit avec Tauri, image, imageproc, arboard, chrono et d'autres bibliothèques open source sous licences MIT ou Apache 2.0.</p>
           <pre class="licence-text" id="licenceText"></pre>
         </div>
       </section>

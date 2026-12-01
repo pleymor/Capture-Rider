@@ -15,7 +15,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 # Configuration
-$ExeName = "smart-prtscr"
+$ExeName = "capture-rider"
 $OutputDir = ".\msix-output"
 $PackageDir = "$OutputDir\package"
 
@@ -128,7 +128,7 @@ $manifest = [regex]::Replace($manifest, $identityPattern, "`${1}$Version`${2}")
 
 # Step 6: Create MSIX package
 Write-Host "`n=== Creating MSIX package ===" -ForegroundColor Green
-$msixFile = "$OutputDir\SmartPrtScr_${Version}_${Architecture}.msix"
+$msixFile = "$OutputDir\CaptureRider_${Version}_${Architecture}.msix"
 
 & $makeappx pack /d $PackageDir /p $msixFile /o
 
