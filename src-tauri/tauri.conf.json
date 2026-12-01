@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Smart PrtScr",
+  "productName": "Capture Rider",
   "version": "2.0.3",
   "identifier": "com.pleymor.smartprtscr",
   "build": {
@@ -32,7 +32,13 @@
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
-      "timestampUrl": ""
+      "timestampUrl": "",
+      "wix": {
+        "upgradeCode": "1dc4af90-4d16-540c-b843-3fcec5fa2703"
+      },
+      "nsis": {
+        "installerHooks": "windows/installer-hooks.nsh"
+      }
     }
   },
   "plugins": {

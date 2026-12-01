@@ -4,12 +4,14 @@
   "description": "enables the default permissions",
   "windows": [
     "main",
-    "filename-dialog",
-    "selection"
+    "selection",
+    "toast"
   ],
   "permissions": [
     "core:default",
     "core:window:allow-set-size",
-    "core:window:allow-inner-size"
+    "core:window:allow-inner-size",
+    "core:window:allow-minimize",
+    "core:window:allow-start-dragging"
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "name": "smart-prtscr",
+  "name": "capture-rider",
   "version": "2.0.3",
   "scripts": {
     "tauri": "tauri",
@@ -11,7 +11,7 @@
     "screenshot",
     "printscreen",
     "capture",
-    "smart-prtscr"
+    "capture-rider"
   ],
   "author": "Adrien Laugueux",
   "license": "ISC",

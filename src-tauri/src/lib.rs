@@ -7,11 +7,12 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Cursor;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::env;
 use tauri::{
     image::Image,
-    menu::{MenuBuilder, MenuItemBuilder},
+    menu::{IconMenuItemBuilder, MenuBuilder},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Listener, Manager, Runtime, State, WebviewUrl, WebviewWindowBuilder,
 };
@@ -21,6 +22,8 @@ use arboard::{Clipboard, ImageData};
 
 mod autostart;
 mod desktop;
+#[cfg(test)]
+mod identity;
 
 use desktop::{MonitorCapture, MonitorRegion, Rect};
 
@@ -144,6 +147,101 @@ fn tray_click_action(button: MouseButton, state: MouseButtonState) -> Option<Tra
     }
 }
 
+/// One entry of the tray menu (None in TRAY_MENU is a separator).
+pub struct TrayEntry {
+    pub id: &'static str,
+    /// Text after a tab is drawn by Windows as the shortcut column; it is
+    /// only a hint (the shortcut itself is the global hotkey).
+    pub label: &'static str,
+    pub icon: &'static str,
+}
+
+/// Capturer first with its shortcut, then the folder, the settings and Quitter.
+pub const TRAY_MENU: [Option<TrayEntry>; 6] = [
+    Some(TrayEntry { id: "capture", label: "Capturer\tImpr", icon: "capture" }),
+    Some(TrayEntry { id: "folder", label: "Ouvrir le dossier des captures", icon: "folder" }),
+    None,
+    Some(TrayEntry { id: "open", label: "Réglages…", icon: "general" }),
+    None,
+    Some(TrayEntry { id: "quit", label: "Quitter Capture Rider", icon: "quit" }),
+];
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+enum TrayIconTheme {
+    Light,
+    Dark,
+}
+
+/// Menu icon colours for the Windows app theme (`AppsUseLightTheme`:
+/// 1 light, 0 dark; missing on old Windows, whose menus are light).
+fn tray_icon_theme(apps_use_light_theme: Option<u32>) -> TrayIconTheme {
+    match apps_use_light_theme {
+        Some(0) => TrayIconTheme::Dark,
+        _ => TrayIconTheme::Light,
+    }
+}
+
+static TRAY_THEME_IS_DARK: AtomicBool = AtomicBool::new(false);
+
+fn current_tray_icon_theme() -> TrayIconTheme {
+    #[cfg(target_os = "windows")]
+    let value = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize")
+        .and_then(|key| key.get_value::<u32, _>("AppsUseLightTheme"))
+        .ok();
+    #[cfg(not(target_os = "windows"))]
+    let value = None;
+    tray_icon_theme(value)
+}
+
+/// Menu icon size in pixels: 16 px scaled to the screen, 16 to 32.
+fn tray_icon_size(scale: f64) -> u32 {
+    ((16.0 * scale).round() as u32).clamp(16, 32)
+}
+
+fn tray_menu_icon(name: &str, theme: TrayIconTheme, scale: f64) -> Option<Image<'static>> {
+    let bytes: &[u8] = match (name, theme) {
+        ("capture", TrayIconTheme::Light) => include_bytes!("../icons/tray/capture-light.png"),
+        ("capture", TrayIconTheme::Dark) => include_bytes!("../icons/tray/capture-dark.png"),
+        ("folder", TrayIconTheme::Light) => include_bytes!("../icons/tray/folder-light.png"),
+        ("folder", TrayIconTheme::Dark) => include_bytes!("../icons/tray/folder-dark.png"),
+        ("general", TrayIconTheme::Light) => include_bytes!("../icons/tray/general-light.png"),
+        ("general", TrayIconTheme::Dark) => include_bytes!("../icons/tray/general-dark.png"),
+        ("quit", TrayIconTheme::Light) => include_bytes!("../icons/tray/quit-light.png"),
+        ("quit", TrayIconTheme::Dark) => include_bytes!("../icons/tray/quit-dark.png"),
+        _ => return None,
+    };
+    let size = tray_icon_size(scale);
+    let img = image::load_from_memory(bytes).ok()?
+        .resize_exact(size, size, image::imageops::FilterType::Lanczos3)
+        .to_rgba8();
+    Some(Image::new_owned(img.into_raw(), size, size))
+}
+
+fn build_tray_menu<R: Runtime>(app: &AppHandle<R>, theme: TrayIconTheme) -> tauri::Result<tauri::menu::Menu<R>> {
+    let scale = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| m.scale_factor())
+        .unwrap_or(1.0);
+    let mut menu = MenuBuilder::new(app);
+    for entry in TRAY_MENU.iter() {
+        menu = match entry {
+            None => menu.separator(),
+            Some(e) => {
+                let item = IconMenuItemBuilder::with_id(e.id, e.label);
+                let item = match tray_menu_icon(e.icon, theme, scale) {
+                    Some(icon) => item.icon(icon),
+                    None => item,
+                };
+                menu.item(&item.build(app)?)
+            }
+        };
+    }
+    menu.build()
+}
+
 // State structures
 #[derive(Clone)]
 pub struct RawScreenshot {
@@ -164,7 +262,94 @@ pub struct AppState {
     pub desktop_bounds: Mutex<Option<Rect>>,
     /// Monitors inside the current capture (image pixels).
     pub monitors: Mutex<Vec<MonitorRegion>>,
+    /// Last saved capture, for the toast's Ouvrir, Afficher dans le dossier
+    /// and Réessayer la copie.
+    pub last_capture: Mutex<Option<LastCapture>>,
+    /// What the confirmation toast shows, and the work area it sits in
+    /// (physical pixels) with that monitor's scale factor.
+    pub toast: Mutex<Option<ToastInfo>>,
+    pub toast_area: Mutex<Option<(Rect, f64)>>,
 }
+
+pub struct LastCapture {
+    pub path: String,
+    pub rgba: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Content of the confirmation toast (see src/ui/toast-content.js).
+#[derive(Clone, Serialize, Debug, PartialEq)]
+pub struct ToastInfo {
+    /// "saved", "clipboard-error" or "copied".
+    pub kind: String,
+    pub path: Option<String>,
+    pub filename: Option<String>,
+    pub copied: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ClipboardOutcome {
+    Copied,
+    Failed,
+    Disabled,
+}
+
+/// Pixels kept after a save: only "Réessayer la copie" needs them, so a
+/// capture whose copy did not fail keeps none (a full multi-monitor capture
+/// is hundreds of MB uncompressed).
+fn retained_pixels(clipboard: ClipboardOutcome, rgba: Vec<u8>) -> Vec<u8> {
+    if clipboard == ClipboardOutcome::Failed {
+        rgba
+    } else {
+        Vec::new()
+    }
+}
+
+/// Frees the pixels kept for a clipboard retry; the path stays for Ouvrir and
+/// Afficher dans le dossier.
+fn release_capture_pixels(state: &AppState) {
+    if let Some(last) = state.last_capture.lock().unwrap().as_mut() {
+        last.rgba = Vec::new();
+    }
+}
+
+/// Toast after a save: shown when the confirmation is on, and always for a
+/// clipboard error (the file is saved, but the user expects the copy).
+fn toast_after_save(path: &str, filename: &str, clipboard: ClipboardOutcome, confirm: bool) -> Option<ToastInfo> {
+    let kind = match (clipboard, confirm) {
+        (ClipboardOutcome::Failed, _) => "clipboard-error",
+        (_, true) => "saved",
+        (_, false) => return None,
+    };
+    Some(ToastInfo {
+        kind: kind.to_string(),
+        path: Some(path.to_string()),
+        filename: Some(filename.to_string()),
+        copied: clipboard == ClipboardOutcome::Copied,
+    })
+}
+
+fn toast_after_copy(confirm: bool) -> Option<ToastInfo> {
+    confirm.then(|| ToastInfo { kind: "copied".to_string(), path: None, filename: None, copied: true })
+}
+
+/// Without the toast, the saved file is shown in Explorer, as before.
+fn opens_explorer_after_save(confirm: bool) -> bool {
+    !confirm
+}
+
+/// Top-left corner of a toast window of `size` (physical pixels) in the
+/// bottom-right corner of `work_area`. The page keeps its own margins.
+fn toast_position(work_area: Rect, size: (u32, u32)) -> (i32, i32) {
+    (
+        work_area.x + work_area.width as i32 - size.0 as i32,
+        work_area.y + work_area.height as i32 - size.1 as i32,
+    )
+}
+
+/// Toast window width in logical pixels: a 450 px card plus the page margins.
+const TOAST_WIDTH: f64 = 482.0;
 
 #[derive(Clone)]
 pub struct PendingScreenshot {
@@ -250,12 +435,6 @@ pub struct SaveData {
     pub image_format: String,
 }
 
-// Event payload for clipboard copy failure notification
-#[derive(Clone, Serialize)]
-pub struct ClipboardErrorPayload {
-    pub message: String,
-}
-
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct AllSettings {
     #[serde(rename = "savePath")]
@@ -270,6 +449,19 @@ pub struct AllSettings {
     pub timestamp_options: TimestampOptions,
     #[serde(rename = "clipboardCopyEnabled")]
     pub clipboard_copy_enabled: bool,
+    /// "auto" (follows Windows), "light" or "dark".
+    pub theme: String,
+    #[serde(rename = "confirmCapture")]
+    pub confirm_capture: bool,
+}
+
+/// Theme settings accepted by the settings window; anything else is "auto".
+fn normalize_theme(value: Option<&str>) -> &'static str {
+    match value {
+        Some("light") => "light",
+        Some("dark") => "dark",
+        _ => "auto",
+    }
 }
 
 // Get default screenshot path
@@ -402,7 +594,7 @@ fn add_timestamp_to_image(
         draw_text_mut(&mut new_img, text_color, text_x, text_y, scale, &font, &timestamp);
         let rgba_pixels = new_img.as_raw().clone();
         let encoded_bytes = encode_image(&DynamicImage::ImageRgba8(new_img), format)?;
-        Ok(ProcessedImage { encoded_bytes, rgba_pixels, width: width, height: new_height })
+        Ok(ProcessedImage { encoded_bytes, rgba_pixels, width, height: new_height })
     }
 }
 
@@ -480,6 +672,9 @@ async fn get_all_settings(app: AppHandle) -> Result<AllSettings, String> {
         .and_then(|v| v.as_bool())
         .unwrap_or(true);
 
+    let theme = normalize_theme(store.get("theme").as_ref().and_then(|v| v.as_str())).to_string();
+    let confirm_capture = confirm_capture_enabled(&app);
+
     Ok(AllSettings {
         save_path,
         auto_start,
@@ -487,7 +682,48 @@ async fn get_all_settings(app: AppHandle) -> Result<AllSettings, String> {
         windows_prtscr_disabled,
         timestamp_options,
         clipboard_copy_enabled,
+        theme,
+        confirm_capture,
     })
+}
+
+/// "Confirmer l'enregistrement" (default: on).
+fn confirm_capture_enabled<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.store("settings.json")
+        .ok()
+        .and_then(|store| store.get("confirmCapture"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
+#[tauri::command]
+async fn get_confirm_capture(app: AppHandle) -> Result<bool, String> {
+    Ok(confirm_capture_enabled(&app))
+}
+
+#[tauri::command]
+async fn set_confirm_capture(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    store.set("confirmCapture", serde_json::json!(enabled));
+    store.save().map_err(|e| e.to_string())?;
+    Ok(enabled)
+}
+
+#[tauri::command]
+async fn get_theme(app: AppHandle) -> Result<String, String> {
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    Ok(normalize_theme(store.get("theme").as_ref().and_then(|v| v.as_str())).to_string())
+}
+
+/// Store the theme and tell every open window (they also cache it locally).
+#[tauri::command]
+async fn set_theme(app: AppHandle, theme: String) -> Result<String, String> {
+    let theme = normalize_theme(Some(&theme)).to_string();
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    store.set("theme", serde_json::json!(theme));
+    store.save().map_err(|e| e.to_string())?;
+    let _ = app.emit("theme-changed", theme.clone());
+    Ok(theme)
 }
 
 #[tauri::command]
@@ -507,8 +743,8 @@ async fn get_save_path(app: AppHandle) -> Result<String, String> {
 
 #[tauri::command]
 async fn set_save_path(app: AppHandle) -> Result<Option<String>, String> {
-    // Get the appropriate parent window (filename-dialog during capture, main otherwise)
-    let parent_window = app.get_webview_window("filename-dialog")
+    // Parent: the capture overlay (always on top) during a capture, else the settings.
+    let parent_window = app.get_webview_window("selection")
         .or_else(|| app.get_webview_window("main"));
 
     // Open folder picker dialog (blocking)
@@ -721,8 +957,7 @@ async fn process_selection(
     });
     drop(pending); // Release lock
 
-    // filename-dialog is already open (opened simultaneously with selection window)
-    // Save will be triggered from the dialog
+    // Saved or copied next by the overlay (save_screenshot / copy_to_clipboard_only).
 
     Ok(())
 }
@@ -764,6 +999,7 @@ async fn save_screenshot(
 
     // Save file
     fs::write(&full_path, &processed.encoded_bytes).map_err(|e| e.to_string())?;
+    let full_path_str = full_path.to_string_lossy().to_string();
 
     // Copy to clipboard if enabled (after successful file save per FR-006)
     let store = app.store("settings.json").map_err(|e| e.to_string())?;
@@ -771,32 +1007,50 @@ async fn save_screenshot(
         .and_then(|v| v.as_bool())
         .unwrap_or(true); // Default: enabled (FR-003)
 
-    if clipboard_enabled {
+    let clipboard = if clipboard_enabled {
         // Use raw RGBA directly - no re-decoding needed
-        if let Err(e) = copy_rgba_to_clipboard(processed.rgba_pixels, processed.width, processed.height) {
-            // FR-005: File save succeeded, emit error event but don't fail
-            println!("[LOG] {} Clipboard copy failed: {}", Local::now().format("%H:%M:%S%.3f"), e);
-            let _ = app.emit("clipboard-copy-failed", ClipboardErrorPayload {
-                message: "Screenshot saved but clipboard copy failed".to_string(),
-            });
-        } else {
-            println!("[LOG] {} Screenshot copied to clipboard", Local::now().format("%H:%M:%S%.3f"));
+        match copy_rgba_to_clipboard(processed.rgba_pixels.clone(), processed.width, processed.height) {
+            Ok(()) => {
+                println!("[LOG] {} Screenshot copied to clipboard", Local::now().format("%H:%M:%S%.3f"));
+                ClipboardOutcome::Copied
+            }
+            Err(e) => {
+                // FR-005: the file is saved; the toast reports the copy error.
+                println!("[LOG] {} Clipboard copy failed: {}", Local::now().format("%H:%M:%S%.3f"), e);
+                ClipboardOutcome::Failed
+            }
         }
-    }
+    } else {
+        ClipboardOutcome::Disabled
+    };
+
+    *state.last_capture.lock().unwrap() = Some(LastCapture {
+        path: full_path_str.clone(),
+        rgba: retained_pixels(clipboard, processed.rgba_pixels),
+        width: processed.width,
+        height: processed.height,
+    });
 
     // Save settings
     set_timestamp_options(app.clone(), data.timestamp_options).await?;
     set_image_format(app.clone(), data.image_format).await?;
 
-    // Show file in explorer
+    let confirm = confirm_capture_enabled(&app);
+    if let Some(toast) = toast_after_save(&full_path_str, &filename, clipboard, confirm) {
+        if let Err(e) = show_toast(&app, toast) {
+            println!("[LOG] toast failed: {}", e);
+        }
+    }
+
+    // Without the toast, show the file in Explorer as before.
     #[cfg(target_os = "windows")]
-    {
+    if opens_explorer_after_save(confirm) {
         let _ = std::process::Command::new("explorer")
-            .args(["/select,", &full_path.to_string_lossy()])
+            .args(["/select,", &full_path_str])
             .spawn();
     }
 
-    Ok(full_path.to_string_lossy().to_string())
+    Ok(full_path_str)
 }
 
 // Copy to clipboard only (without saving to disk)
@@ -830,10 +1084,191 @@ async fn copy_to_clipboard_only(
 
     // Save timestamp options for next time
     set_timestamp_options(app.clone(), timestamp_options).await?;
-    set_image_format(app, image_format).await?;
+    set_image_format(app.clone(), image_format).await?;
 
     println!("[LOG] {} Screenshot copied to clipboard (no file saved)", Local::now().format("%H:%M:%S%.3f"));
+    if let Some(toast) = toast_after_copy(confirm_capture_enabled(&app)) {
+        if let Err(e) = show_toast(&app, toast) {
+            println!("[LOG] toast failed: {}", e);
+        }
+    }
     Ok(())
+}
+
+// ── Confirmation toast ──────────────────────────────────────────────────────
+
+/// Work area (physical pixels) and scale of the monitor holding the zone of
+/// the current capture, else of the primary monitor.
+fn toast_work_area<R: Runtime>(app: &AppHandle<R>) -> Option<(Rect, f64)> {
+    let zone_monitor = {
+        let state = app.state::<AppState>();
+        let bounds = state.selection_bounds.lock().unwrap().clone();
+        let desktop = *state.desktop_bounds.lock().unwrap();
+        let monitors = state.monitors.lock().unwrap();
+        match (bounds, desktop) {
+            (Some(b), Some(d)) => b
+                .to_image_rect(d.width, d.height)
+                .and_then(|crop| desktop::monitor_for_selection(&d, &monitors, crop)),
+            _ => None,
+        }
+    };
+    let all = app.available_monitors().unwrap_or_default();
+    let found = zone_monitor.and_then(|z| {
+        all.into_iter().find(|m| m.position().x == z.x && m.position().y == z.y)
+    });
+    let monitor = match found {
+        Some(m) => m,
+        None => app.primary_monitor().ok().flatten()?,
+    };
+    let area = monitor.work_area();
+    Some((
+        Rect::new(area.position.x, area.position.y, area.size.width, area.size.height),
+        monitor.scale_factor(),
+    ))
+}
+
+/// Size and place the toast window (height in CSS pixels).
+fn place_toast<R: Runtime>(window: &tauri::WebviewWindow<R>, area: (Rect, f64), height: f64) -> Result<(), String> {
+    let (work_area, scale) = area;
+    let size = ((TOAST_WIDTH * scale).round() as u32, (height * scale).round() as u32);
+    let (x, y) = toast_position(work_area, size);
+    place_window(window, Rect::new(x, y, size.0, size.1))?;
+    // Moving to a monitor with another DPI rescales the window: place it again.
+    place_window(window, Rect::new(x, y, size.0, size.1))
+}
+
+/// Show (or update) the toast at the corner of the zone's monitor. It never
+/// takes the focus and stays out of the taskbar.
+fn show_toast<R: Runtime>(app: &AppHandle<R>, info: ToastInfo) -> Result<(), String> {
+    let area = toast_work_area(app);
+    {
+        let state = app.state::<AppState>();
+        *state.toast.lock().unwrap() = Some(info.clone());
+        *state.toast_area.lock().unwrap() = area;
+    }
+    if app.get_webview_window("toast").is_some() {
+        // The page refits itself (fit_toast) after the update.
+        return app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string());
+    }
+    let window = WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("toast.html".into()))
+        .title("Capture Rider")
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .focused(false)
+        .inner_size(TOAST_WIDTH, 150.0)
+        // Created off-screen, then moved into place once its height is known.
+        .position(-32000.0, -32000.0)
+        .build()
+        .map_err(|e| e.to_string())?;
+    exclude_from_capture(&window);
+    Ok(())
+}
+
+/// Keep the toast out of screenshots: a capture started while it is shown
+/// must not contain it (Windows 10 2004 and later; ignored before).
+fn exclude_from_capture<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    #[cfg(target_os = "windows")]
+    if let Ok(hwnd) = window.hwnd() {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE};
+        unsafe {
+            let _ = SetWindowDisplayAffinity(HWND(hwnd.0), WDA_EXCLUDEFROMCAPTURE);
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = window;
+}
+
+#[tauri::command]
+async fn get_toast(state: State<'_, AppState>) -> Result<Option<ToastInfo>, String> {
+    Ok(state.toast.lock().unwrap().clone())
+}
+
+/// Called by the toast page once laid out, with its height in CSS pixels.
+#[tauri::command]
+async fn fit_toast(app: AppHandle, state: State<'_, AppState>, height: f64) -> Result<(), String> {
+    let area = *state.toast_area.lock().unwrap();
+    let area = match area {
+        Some(a) => a,
+        None => return Ok(()),
+    };
+    if let Some(window) = app.get_webview_window("toast") {
+        place_toast(&window, area, height.clamp(60.0, 400.0))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn close_toast(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    *state.toast.lock().unwrap() = None;
+    release_capture_pixels(&state);
+    if let Some(window) = app.get_webview_window("toast") {
+        window.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn last_capture_path(state: &State<'_, AppState>) -> Result<String, String> {
+    state
+        .last_capture
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|c| c.path.clone())
+        .ok_or_else(|| "Aucune capture enregistrée".to_string())
+}
+
+/// "Ouvrir": the last saved capture, in the default image viewer.
+#[tauri::command]
+async fn open_last_capture(state: State<'_, AppState>) -> Result<(), String> {
+    let path = last_capture_path(&state)?;
+    #[cfg(target_os = "windows")]
+    std::process::Command::new("explorer").arg(&path).spawn().map_err(|e| e.to_string())?;
+    #[cfg(not(target_os = "windows"))]
+    let _ = path;
+    Ok(())
+}
+
+/// "Afficher dans le dossier": Explorer with the last capture selected.
+#[tauri::command]
+async fn show_last_capture_in_folder(state: State<'_, AppState>) -> Result<(), String> {
+    let path = last_capture_path(&state)?;
+    #[cfg(target_os = "windows")]
+    std::process::Command::new("explorer")
+        .args(["/select,", &path])
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    #[cfg(not(target_os = "windows"))]
+    let _ = path;
+    Ok(())
+}
+
+/// "Réessayer la copie": copy the last saved capture again. On success the
+/// toast becomes the success toast.
+#[tauri::command]
+async fn retry_clipboard_copy(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let (pixels, width, height, path) = {
+        let last = state.last_capture.lock().unwrap();
+        let c = last.as_ref().ok_or("Aucune capture enregistrée")?;
+        if c.rgba.is_empty() {
+            return Err("Cette capture n'est plus disponible pour la copie.".to_string());
+        }
+        (c.rgba.clone(), c.width, c.height, c.path.clone())
+    };
+    copy_rgba_to_clipboard(pixels, width, height)
+        .map_err(|_| "Le presse-papiers est toujours occupé. Réessayez dans un instant.".to_string())?;
+    release_capture_pixels(&state);
+    let filename = PathBuf::from(&path)
+        .file_name()
+        .map(|f| f.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let info = ToastInfo { kind: "saved".to_string(), path: Some(path), filename: Some(filename), copied: true };
+    *state.toast.lock().unwrap() = Some(info.clone());
+    app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -870,44 +1305,6 @@ async fn cancel_screenshot(state: State<'_, AppState>) -> Result<(), String> {
     *path_cache = None;
     drop(path_cache);
     *state.selection_bounds.lock().unwrap() = None;
-    Ok(())
-}
-
-/// Open the options dialog, centred on `monitor` (virtual-screen physical
-/// coordinates) when given, otherwise on the primary monitor.
-fn open_filename_dialog<R: Runtime>(app: &AppHandle<R>, monitor: Option<Rect>) -> Result<(), String> {
-    println!("[LOG] {} open_filename_dialog called", Local::now().format("%H:%M:%S%.3f"));
-    let existing = app.get_webview_window("filename-dialog");
-    if existing.is_some() {
-        return Ok(());
-    }
-
-    let icon_bytes = include_bytes!("../icons/32x32.png");
-    let icon = Image::from_bytes(icon_bytes).map_err(|e| e.to_string())?;
-
-    let dialog = WebviewWindowBuilder::new(app, "filename-dialog", WebviewUrl::App("filename-dialog.html".into()))
-        .title("Smart PrtScr - Options")
-        .icon(icon).map_err(|e| e.to_string())?
-        .inner_size(480.0, 400.0)
-        .resizable(true)
-        .decorations(false)
-        .always_on_top(true)
-        .center()
-        .visible(false)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    if let Some(m) = monitor {
-        let size = dialog.outer_size().map_err(|e| e.to_string())?;
-        let x = m.x + (m.width as i32 - size.width as i32) / 2;
-        let y = m.y + (m.height as i32 - size.height as i32) / 2;
-        dialog
-            .set_position(tauri::PhysicalPosition::new(x, y))
-            .map_err(|e| e.to_string())?;
-    }
-    dialog.show().map_err(|e| e.to_string())?;
-    dialog.set_focus().map_err(|e| e.to_string())?;
-
     Ok(())
 }
 
@@ -957,7 +1354,7 @@ fn open_selection_window(app: &AppHandle, state: &State<'_, AppState>) -> Result
 
     // Write BMP to temp file for fast loading via asset protocol
     let t4 = Instant::now();
-    let temp_path = std::env::temp_dir().join("smart-prtscr-preview.bmp");
+    let temp_path = std::env::temp_dir().join("capture-rider-preview.bmp");
     composed.image.save(&temp_path).map_err(|e| e.to_string())?;
     let temp_path_str = temp_path.to_string_lossy().to_string();
     println!("[PERF] {} BMP save to temp file took {:?}", Local::now().format("%H:%M:%S%.3f"), t4.elapsed());
@@ -1014,7 +1411,7 @@ fn create_selection_window<R: Runtime>(app: &AppHandle<R>, bounds: Rect) -> Resu
         *state.desktop_bounds.lock().unwrap() = Some(bounds);
     }
     let window = WebviewWindowBuilder::new(app, "selection", WebviewUrl::App("selection.html".into()))
-        .title("Selection")
+        .title("Capture Rider · Capture")
         .decorations(false)
         .always_on_top(true)
         .skip_taskbar(true)
@@ -1025,49 +1422,35 @@ fn create_selection_window<R: Runtime>(app: &AppHandle<R>, bounds: Rect) -> Resu
         .map_err(|e| e.to_string())?;
     place_window(&window, bounds)?;
 
-    // The options dialog is NOT opened here: it appears once the user has
-    // selected a zone (on_selection_ready).
     Ok(())
 }
 
-/// Called each time the user selects / moves / resizes the zone. The first
-/// call opens the options dialog; later calls update it.
-fn on_selection_ready<R: Runtime>(app: &AppHandle<R>, bounds: SelectionBounds) -> Result<(), String> {
-    {
-        let state = app.state::<AppState>();
-        *state.selection_bounds.lock().unwrap() = Some(bounds.clone());
-    }
-    if app.get_webview_window("filename-dialog").is_none() {
-        // The dialog reads the stored bounds at startup (get_selection_bounds).
-        open_filename_dialog(app, dialog_monitor(app, &bounds))?;
-    } else {
-        let _ = app.emit_to("filename-dialog", "selection-bounds-changed", bounds);
-    }
-    Ok(())
-}
-
-/// Monitor holding the centre of the selection (virtual-screen coordinates).
-fn dialog_monitor<R: Runtime>(app: &AppHandle<R>, bounds: &SelectionBounds) -> Option<Rect> {
+/// Called each time the user selects, moves or resizes the zone: the backend
+/// keeps it (the confirmation toast goes to the monitor holding it).
+fn on_selection_ready<R: Runtime>(app: &AppHandle<R>, bounds: SelectionBounds) {
     let state = app.state::<AppState>();
-    let desktop = (*state.desktop_bounds.lock().unwrap())?;
-    let monitors = state.monitors.lock().unwrap();
-    let crop = bounds.to_image_rect(desktop.width, desktop.height)?;
-    desktop::monitor_for_selection(&desktop, &monitors, crop)
+    *state.selection_bounds.lock().unwrap() = Some(bounds);
 }
 
 #[tauri::command]
 async fn selection_ready(app: AppHandle, bounds: SelectionBounds) -> Result<(), String> {
-    on_selection_ready(&app, bounds)
+    on_selection_ready(&app, bounds);
+    Ok(())
 }
 
-#[tauri::command]
-async fn get_selection_bounds(state: State<'_, AppState>) -> Result<Option<SelectionBounds>, String> {
-    Ok(state.selection_bounds.lock().unwrap().clone())
+/// Logical size of the settings window: 880 x 660 as designed, shrunk to fit
+/// the work area (keeping 40 px free), never below 640 x 480. Pages scroll.
+fn settings_window_size(work_width: f64, work_height: f64) -> (f64, f64) {
+    const MARGIN: f64 = 40.0;
+    let w = (work_width - MARGIN).clamp(640.0, 880.0);
+    let h = (work_height - MARGIN).clamp(480.0, 660.0);
+    (w, h)
 }
 
 fn open_main_window(app: &AppHandle) -> Result<(), String> {
     println!("[LOG] {} open_main_window called", Local::now().format("%H:%M:%S%.3f"));
     if let Some(window) = app.get_webview_window("main") {
+        window.unminimize().map_err(|e| e.to_string())?;
         window.show().map_err(|e| e.to_string())?;
         window.set_focus().map_err(|e| e.to_string())?;
         return Ok(());
@@ -1076,10 +1459,24 @@ fn open_main_window(app: &AppHandle) -> Result<(), String> {
     let icon_bytes = include_bytes!("../icons/32x32.png");
     let icon = Image::from_bytes(icon_bytes).map_err(|e| e.to_string())?;
 
+    let (width, height) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| {
+            let area = m.work_area();
+            let scale = m.scale_factor();
+            settings_window_size(area.size.width as f64 / scale, area.size.height as f64 / scale)
+        })
+        .unwrap_or((880.0, 660.0));
+
+    // Frameless: the page draws its own title bar (drag region, Réduire,
+    // Fermer, which hides the window to the tray).
     WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
-        .title("Smart PrtScr")
+        .title("Capture Rider")
         .icon(icon).map_err(|e| e.to_string())?
-        .inner_size(450.0, 300.0)
+        .inner_size(width, height)
+        .min_inner_size(640.0, 480.0)
         .resizable(true)
         .decorations(false)
         .center()
@@ -1087,6 +1484,72 @@ fn open_main_window(app: &AppHandle) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
 
     Ok(())
+}
+
+/// Version and install flavour, for the About page.
+#[derive(Clone, Serialize, Debug)]
+pub struct AppInfo {
+    pub version: String,
+    /// Installed from the Microsoft Store (MSIX package).
+    pub store: bool,
+}
+
+#[tauri::command]
+async fn get_app_info(app: AppHandle) -> Result<AppInfo, String> {
+    Ok(AppInfo {
+        version: app.package_info().version.to_string(),
+        store: autostart::is_packaged(),
+    })
+}
+
+/// The only pages the About page may open in the browser.
+fn link_url(target: &str) -> Option<&'static str> {
+    match target {
+        "privacy" => Some("https://github.com/pleymor/Smart-PrtScr/blob/main/PRIVACY.md"),
+        "source" => Some("https://github.com/pleymor/Smart-PrtScr"),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+async fn open_link(target: String) -> Result<(), String> {
+    let url = link_url(&target).ok_or("Lien inconnu")?;
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(url)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = url;
+    Ok(())
+}
+
+/// "Capturer" in the settings rail: hide the settings first so they are not
+/// in the screenshot, then start the capture.
+#[tauri::command]
+async fn capture_from_settings(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("main") {
+        window.hide().map_err(|e| e.to_string())?;
+        // Let the compositor repaint the desktop without the window.
+        tokio_sleep_ms(250).await;
+    }
+    let result = open_selection_window(&app, &state);
+    if result.is_err() {
+        // No overlay came up: bring the settings back so the error can show.
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.show();
+        }
+    }
+    result
+}
+
+async fn tokio_sleep_ms(ms: u64) {
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        std::thread::sleep(std::time::Duration::from_millis(ms))
+    })
+    .await;
 }
 
 #[tauri::command]
@@ -1134,18 +1597,6 @@ async fn show_selection_window(app: AppHandle, state: State<'_, AppState>) -> Re
         }
         window.set_focus().map_err(|e| e.to_string())?;
     }
-    // Bring filename-dialog to front after selection window is shown
-    if let Some(dialog) = app.get_webview_window("filename-dialog") {
-        dialog.set_focus().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-#[tauri::command]
-async fn focus_dialog(app: AppHandle) -> Result<(), String> {
-    if let Some(dialog) = app.get_webview_window("filename-dialog") {
-        dialog.set_focus().map_err(|e| e.to_string())?;
-    }
     Ok(())
 }
 
@@ -1174,6 +1625,19 @@ pub fn run() {
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             get_all_settings,
+            get_theme,
+            set_theme,
+            get_app_info,
+            open_link,
+            capture_from_settings,
+            get_confirm_capture,
+            set_confirm_capture,
+            get_toast,
+            fit_toast,
+            close_toast,
+            open_last_capture,
+            show_last_capture_in_folder,
+            retry_clipboard_copy,
             get_save_path,
             set_save_path,
             reset_save_path,
@@ -1201,34 +1665,27 @@ pub fn run() {
             open_folder,
             log_message,
             show_selection_window,
-            focus_dialog,
             selection_ready,
-            get_selection_bounds,
         ])
         .setup(|app| {
-            // Setup system tray
-            let open_item = MenuItemBuilder::with_id("open", "Options").build(app)?;
-            let capture_item = MenuItemBuilder::with_id("capture", "Capturer (PrtScr)").build(app)?;
-            let folder_item = MenuItemBuilder::with_id("folder", "Dossier de sauvegarde").build(app)?;
-            let quit_item = MenuItemBuilder::with_id("quit", "Quitter").build(app)?;
+            // Upgrade over Smart PrtScr: keep launch at startup pointing at
+            // this executable (installer builds only).
+            if let Err(e) = autostart::migrate_run_value() {
+                eprintln!("[AUTOSTART] Run value migration failed: {}", e);
+            }
 
-            let menu = MenuBuilder::new(app)
-                .item(&open_item)
-                .item(&capture_item)
-                .separator()
-                .item(&folder_item)
-                .separator()
-                .item(&quit_item)
-                .build()?;
+            // System tray: left click captures, right click opens the menu.
+            let menu = build_tray_menu(app.handle(), current_tray_icon_theme())?;
+            TRAY_THEME_IS_DARK.store(current_tray_icon_theme() == TrayIconTheme::Dark, Ordering::Relaxed);
 
             let icon_bytes = include_bytes!("../icons/icon.ico");
             let icon = Image::from_bytes(icon_bytes).unwrap();
 
-            let _tray = TrayIconBuilder::new()
+            let _tray = TrayIconBuilder::with_id("main")
                 .icon(icon)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .tooltip("Smart PrtScr - Clic : capturer | Clic droit : menu")
+                .tooltip("Capture Rider - Clic : capturer | Clic droit : menu")
                 .on_menu_event(move |app, event| {
                     match event.id().as_ref() {
                         "open" => {
@@ -1246,6 +1703,8 @@ pub fn run() {
                                     let _ = std::process::Command::new("explorer")
                                         .arg(&path)
                                         .spawn();
+                                    #[cfg(not(target_os = "windows"))]
+                                    let _ = path;
                                 }
                             });
                         }
@@ -1258,6 +1717,17 @@ pub fn run() {
                     }
                 })
                 .on_tray_icon_event(|tray, event| {
+                    // The menu follows the Windows theme: refresh its icons
+                    // when the pointer reaches the icon, before any click.
+                    if let TrayIconEvent::Enter { .. } = event {
+                        let theme = current_tray_icon_theme();
+                        let dark = theme == TrayIconTheme::Dark;
+                        if TRAY_THEME_IS_DARK.swap(dark, Ordering::Relaxed) != dark {
+                            if let Ok(menu) = build_tray_menu(tray.app_handle(), theme) {
+                                let _ = tray.set_menu(Some(menu));
+                            }
+                        }
+                    }
                     if let TrayIconEvent::Click { button, button_state, .. } = event {
                         let app = tray.app_handle();
                         if let Some(TrayClickAction::StartCapture) = tray_click_action(button, button_state) {
@@ -1315,6 +1785,28 @@ mod tests {
             .expect("mock app")
     }
 
+    #[test]
+    fn capture_pixels_are_kept_only_for_a_clipboard_retry() {
+        let rgba = vec![1u8; 16];
+        assert_eq!(retained_pixels(ClipboardOutcome::Failed, rgba.clone()), rgba);
+        assert!(retained_pixels(ClipboardOutcome::Copied, rgba.clone()).is_empty());
+        assert!(retained_pixels(ClipboardOutcome::Disabled, rgba).is_empty());
+    }
+
+    #[test]
+    fn closing_the_toast_releases_the_kept_pixels_but_not_the_path() {
+        let app = mock_app();
+        let state: State<'_, AppState> = app.state();
+        *state.last_capture.lock().unwrap() = Some(LastCapture {
+            path: r"C:\shots\a.png".into(), rgba: vec![0u8; 64], width: 4, height: 4,
+        });
+        release_capture_pixels(&state);
+        let last = state.last_capture.lock().unwrap();
+        let last = last.as_ref().unwrap();
+        assert!(last.rgba.is_empty() && last.rgba.capacity() == 0);
+        assert_eq!(last.path, r"C:\shots\a.png");
+    }
+
     /// Real capture on this machine, compared with Windows' virtual-screen
     /// metrics. Run explicitly: `cargo test --lib -- --ignored capture_desktop`
     #[cfg(target_os = "windows")]
@@ -1351,16 +1843,12 @@ mod tests {
     }
 
     #[test]
-    fn options_dialog_appears_only_after_the_zone_is_selected() {
+    fn selecting_a_zone_stores_it_and_opens_no_other_window() {
         let app = mock_app();
         let handle = app.handle();
 
         create_selection_window(handle, Rect::new(0, 0, 1920, 1080)).unwrap();
         assert!(handle.get_webview_window("selection").is_some());
-        assert!(
-            handle.get_webview_window("filename-dialog").is_none(),
-            "options dialog must not be open while the user is still selecting the zone"
-        );
 
         let bounds = SelectionBounds {
             x: 10.0,
@@ -1370,10 +1858,124 @@ mod tests {
             viewport_width: 1920.0,
             viewport_height: 1080.0,
         };
-        on_selection_ready(handle, bounds).unwrap();
-        assert!(handle.get_webview_window("filename-dialog").is_some());
+        on_selection_ready(handle, bounds);
+        // The capture options live in the overlay: no second window any more.
+        assert_eq!(handle.webview_windows().len(), 1);
         let stored = handle.state::<AppState>().selection_bounds.lock().unwrap().clone();
         assert_eq!(stored.map(|b| (b.x, b.y, b.width, b.height)), Some((10.0, 20.0, 300.0, 200.0)));
+    }
+
+    #[test]
+    fn theme_setting_defaults_to_auto_and_rejects_unknown_values() {
+        assert_eq!(normalize_theme(None), "auto");
+        assert_eq!(normalize_theme(Some("purple")), "auto");
+        assert_eq!(normalize_theme(Some("light")), "light");
+        assert_eq!(normalize_theme(Some("dark")), "dark");
+        assert_eq!(normalize_theme(Some("auto")), "auto");
+    }
+
+    #[test]
+    fn a_saved_capture_is_confirmed_when_the_setting_is_on() {
+        let toast = toast_after_save("C:\\shots\\a.png", "a.png", ClipboardOutcome::Copied, true).unwrap();
+        assert_eq!((toast.kind.as_str(), toast.copied), ("saved", true));
+        assert_eq!(toast.path.as_deref(), Some("C:\\shots\\a.png"));
+        assert_eq!(toast.filename.as_deref(), Some("a.png"));
+        let toast = toast_after_save("C:\\shots\\a.png", "a.png", ClipboardOutcome::Disabled, true).unwrap();
+        assert_eq!((toast.kind.as_str(), toast.copied), ("saved", false));
+    }
+
+    #[test]
+    fn no_toast_when_the_setting_is_off_but_clipboard_errors_are_always_shown() {
+        assert!(toast_after_save("a.png", "a.png", ClipboardOutcome::Copied, false).is_none());
+        let toast = toast_after_save("a.png", "a.png", ClipboardOutcome::Failed, false).unwrap();
+        assert_eq!(toast.kind, "clipboard-error");
+        assert_eq!(toast_after_save("a.png", "a.png", ClipboardOutcome::Failed, true).unwrap().kind, "clipboard-error");
+    }
+
+    #[test]
+    fn explorer_opens_after_saving_only_when_there_is_no_toast() {
+        assert!(!opens_explorer_after_save(true));
+        assert!(opens_explorer_after_save(false));
+    }
+
+    #[test]
+    fn a_copy_without_saving_is_confirmed_when_the_setting_is_on() {
+        assert_eq!(toast_after_copy(true).map(|t| t.kind), Some("copied".to_string()));
+        assert!(toast_after_copy(false).is_none());
+    }
+
+    #[test]
+    fn the_toast_sits_in_the_bottom_right_corner_of_the_work_area() {
+        // Secondary monitor left of the primary, taskbar 48 px at the bottom.
+        let work_area = Rect::new(-1920, 0, 1920, 1032);
+        assert_eq!(toast_position(work_area, (500, 140)), (-500, 892));
+    }
+
+    #[test]
+    fn settings_window_is_880_by_660_when_the_screen_allows_it() {
+        assert_eq!(settings_window_size(1920.0, 1032.0), (880.0, 660.0));
+    }
+
+    #[test]
+    fn settings_window_shrinks_on_small_screens_but_keeps_a_usable_minimum() {
+        // 1366x768 at 125 %: about 1093x582 logical pixels of work area.
+        assert_eq!(settings_window_size(1093.0, 582.0), (880.0, 542.0));
+        assert_eq!(settings_window_size(600.0, 400.0), (640.0, 480.0));
+    }
+
+    #[test]
+    fn only_known_links_can_be_opened_from_the_about_page() {
+        assert_eq!(
+            link_url("privacy"),
+            Some("https://github.com/pleymor/Smart-PrtScr/blob/main/PRIVACY.md")
+        );
+        assert_eq!(link_url("source"), Some("https://github.com/pleymor/Smart-PrtScr"));
+        assert_eq!(link_url("file:///C:/Windows/System32/cmd.exe"), None);
+    }
+
+    #[test]
+    fn tray_menu_puts_capture_first_then_folder_settings_and_quit() {
+        let entries: Vec<Option<(&str, &str)>> = TRAY_MENU
+            .iter()
+            .map(|e| e.as_ref().map(|i| (i.id, i.label)))
+            .collect();
+        assert_eq!(
+            entries,
+            vec![
+                Some(("capture", "Capturer\tImpr")),
+                Some(("folder", "Ouvrir le dossier des captures")),
+                None,
+                Some(("open", "Réglages…")),
+                None,
+                Some(("quit", "Quitter Capture Rider")),
+            ]
+        );
+    }
+
+    #[test]
+    fn tray_menu_icons_follow_the_windows_app_theme() {
+        assert_eq!(tray_icon_theme(Some(1)), TrayIconTheme::Light);
+        assert_eq!(tray_icon_theme(Some(0)), TrayIconTheme::Dark);
+        // Unknown (older Windows): menus are light.
+        assert_eq!(tray_icon_theme(None), TrayIconTheme::Light);
+    }
+
+    #[test]
+    fn tray_menu_icons_are_scaled_to_the_screen() {
+        assert_eq!(tray_icon_size(1.0), 16);
+        assert_eq!(tray_icon_size(1.5), 24);
+        assert_eq!(tray_icon_size(2.0), 32);
+        assert_eq!(tray_icon_size(3.0), 32);
+    }
+
+    #[test]
+    fn every_tray_menu_icon_decodes_in_both_themes() {
+        for item in TRAY_MENU.iter().flatten() {
+            for theme in [TrayIconTheme::Light, TrayIconTheme::Dark] {
+                let icon = tray_menu_icon(item.icon, theme, 1.5).expect("icon");
+                assert_eq!((icon.width(), icon.height()), (24, 24));
+            }
+        }
     }
 
     #[test]

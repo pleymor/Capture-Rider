@@ -15,7 +15,7 @@
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>smart-prtscr</DisplayName>
+    <DisplayName>Capture Rider</DisplayName>
     <PublisherDisplayName>Pleymor</PublisherDisplayName>
     <Logo>icons\StoreLogo.png</Logo>
     <Description>Screenshot tool with timestamp overlay</Description>
@@ -31,9 +31,9 @@
   </Resources>
 
   <Applications>
-    <Application Id="App" Executable="smart-prtscr.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="App" Executable="capture-rider.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="smart-prtscr"
+        DisplayName="Capture Rider"
         Description="Screenshot tool with timestamp overlay"
         BackgroundColor="transparent"
         Square150x150Logo="icons\Square150x150Logo.png"
@@ -45,8 +45,8 @@
         <!-- Launch at Windows startup: HKCU\...\Run is virtualized for packaged apps,
              so the startup task is the only mechanism that works for the Store build.
              TaskId must match STARTUP_TASK_ID in src-tauri/src/autostart.rs. -->
-        <desktop:Extension Category="windows.startupTask" Executable="smart-prtscr.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="SmartPrtScrStartup" Enabled="false" DisplayName="Smart PrtScr" />
+        <desktop:Extension Category="windows.startupTask" Executable="capture-rider.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="SmartPrtScrStartup" Enabled="false" DisplayName="Capture Rider" />
         </desktop:Extension>
       </Extensions>
     </Application>

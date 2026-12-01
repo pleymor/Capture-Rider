@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr" class="toast-page">
+<head>
+  <meta charset="UTF-8">
+  <title>Capture Rider · Confirmation</title>
+  <script src="ui/theme.js"></script>
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body class="toast-page">
+  <div class="toast" id="toast" hidden>
+    <img class="thumb" id="thumb" alt="" hidden>
+    <div class="m">
+      <h1><span id="statusIcon"></span><span id="title"></span></h1>
+      <p id="text"></p>
+      <div class="acts" id="actions"></div>
+    </div>
+    <button type="button" class="x" id="btnClose" aria-label="Fermer la notification" title="Fermer" data-icon="close"></button>
+  </div>
+
+  <script src="ui/icons.js"></script>
+  <script src="ui/toast-content.js"></script>
+  <script src="toast.js"></script>
+</body>
+</html>

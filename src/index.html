@@ -1,808 +1,131 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Smart PrtScr</title>
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-    }
-
-    html {
-      /* Vertical scroll bar when the content is taller than the window */
-      overflow-x: hidden;
-      overflow-y: auto;
-    }
-
-    body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      padding: 0;
-      margin: 0;
-      background: transparent;
-      display: flex;
-      align-items: flex-start;
-      justify-content: center;
-      box-sizing: border-box;
-      -webkit-app-region: drag;
-    }
-
-    .container {
-      background: #fff;
-      padding: 15px;
-      color: #333;
-      position: relative;
-      width: 100%;
-      box-sizing: border-box;
-      -webkit-app-region: drag;
-    }
-
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid #eee;
-    }
-
-    .content {
-      -webkit-app-region: no-drag;
-    }
-
-    button, input, select, label, .path-section, .section-header, .destination-row {
-      -webkit-app-region: no-drag;
-    }
-
-    .close-btn {
-      background: transparent;
-      color: #999;
-      border: none;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      cursor: pointer;
-      font-size: 16px;
-      line-height: 22px;
-      padding: 0;
-      transition: all 0.2s;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .close-btn:hover {
-      background: #eee;
-      color: #555;
-    }
-
-    h1 {
-      margin: 0;
-      color: #333;
-      font-size: 16px;
-    }
-
-    .section {
-      margin-bottom: 10px;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      user-select: none;
-      padding: 5px 0;
-    }
-
-    .section-header:hover h2 {
-      color: #333;
-    }
-
-    .section h2 {
-      font-size: 13px;
-      margin: 0;
-      color: #555;
-      transition: color 0.2s;
-    }
-
-    .collapse-icon {
-      font-size: 10px;
-      color: #888;
-      transition: transform 0.3s;
-    }
-
-    .section.collapsed .collapse-icon {
-      transform: rotate(-90deg);
-    }
-
-    .section-content {
-      overflow: hidden;
-      transition: max-height 0.3s ease-out;
-      max-height: 1000px;
-    }
-
-    .section.collapsed .section-content {
-      max-height: 0;
-    }
-
-    .path-section {
-      background: #f9f9f9;
-      padding: 10px;
-      border-radius: 4px;
-      border: 1px solid #ddd;
-    }
-
-    .destination-row {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      background: #f9f9f9;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 11px;
-    }
-
-    .destination-label {
-      color: #666;
-      white-space: nowrap;
-    }
-
-    .destination-path {
-      flex: 1;
-      color: #333;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .destination-path:hover {
-      color: #555;
-    }
-
-    .btn-folder {
-      padding: 3px 6px;
-      border: 1px solid #ddd;
-      background: white;
-      color: #555;
-      border-radius: 3px;
-      cursor: pointer;
-      font-size: 12px;
-      margin-right: 0;
-    }
-
-    .btn-folder:hover {
-      background: #f0f0f0;
-    }
-
-    .shortcuts-box {
-      background: #f5f5f5;
-      border: 1px solid #e0e0e0;
-      border-radius: 4px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-      font-size: 11px;
-    }
-
-    .shortcuts-box .shortcut {
-      display: flex;
-      justify-content: space-between;
-      padding: 2px 0;
-    }
-
-    .shortcuts-box kbd {
-      background: #fff;
-      border: 1px solid #ccc;
-      border-radius: 3px;
-      padding: 1px 5px;
-      font-family: monospace;
-      font-size: 10px;
-    }
-
-    button {
-      background: #555;
-      color: white;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-      margin-right: 6px;
-      transition: background 0.3s;
-    }
-
-    button:hover {
-      background: #333;
-    }
-
-    button:active {
-      transform: scale(0.98);
-    }
-
-    .notification {
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      background: #4caf50;
-      color: white;
-      padding: 8px 12px;
-      border-radius: 4px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      display: none;
-      animation: slideIn 0.3s ease-out;
-      max-width: 250px;
-      word-break: break-all;
-      font-size: 12px;
-    }
-
-    @keyframes slideIn {
-      from {
-        transform: translateX(400px);
-        opacity: 0;
-      }
-      to {
-        transform: translateX(0);
-        opacity: 1;
-      }
-    }
-
-    .info {
-      background: #e3f2fd;
-      padding: 6px 8px;
-      border-radius: 4px;
-      border-left: 3px solid #2196f3;
-      margin-top: 8px;
-      font-size: 11px;
-      color: #555;
-    }
-
-    .option-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .option-row label {
-      font-size: 12px;
-    }
-
-    .option-row select {
-      padding: 4px 8px;
-      border-radius: 3px;
-      border: 1px solid #ddd;
-      background: white;
-      font-size: 11px;
-    }
-
-    .options-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding: 8px 0;
-    }
-
-    .options-grid .option-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .options-grid .option-row label {
-      font-size: 11px;
-      color: #666;
-    }
-
-    .options-grid .option-row select,
-    .options-grid .option-row input[type="number"] {
-      padding: 5px 8px;
-      border-radius: 4px;
-      border: 1px solid #ddd;
-      background: white;
-      font-size: 11px;
-    }
-
-    .options-grid .option-row input[type="number"] {
-      width: 60px;
-    }
-
-    .options-grid .option-row.full-width {
-      grid-column: 1 / -1;
-    }
-
-    .options-disabled {
-      opacity: 0;
-      pointer-events: none;
-      max-height: 0;
-      overflow: hidden;
-    }
-
-    .style-buttons {
-      display: flex;
-      gap: 6px;
-    }
-
-    .style-checkbox {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      cursor: pointer;
-      padding: 3px 6px;
-      border: 1px solid #ddd;
-      border-radius: 3px;
-      background: white;
-      font-size: 11px;
-    }
-
-    .style-checkbox:hover {
-      background: #f0f0f0;
-    }
-
-    .style-checkbox input {
-      margin: 0;
-    }
-  </style>
+  <title>Capture Rider · Réglages</title>
+  <script src="ui/theme.js"></script>
+  <link rel="stylesheet" href="styles/app.css">
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>Smart PrtScr</h1>
-      <button class="close-btn" onclick="closeWindow()" title="Fermer">×</button>
-    </div>
-    <div class="content">
-    <div class="shortcuts-box">
-      <div class="shortcut">
-        <span>Capture d'écran</span>
-        <span><kbd>Win</kbd> + <kbd>Shift</kbd> + <kbd>Impr</kbd></span>
+  <div class="window">
+    <header class="titlebar" data-tauri-drag-region>
+      <span data-icon="logo" data-size="22"></span>
+      <span class="name">Capture Rider</span>
+      <span class="where" data-tauri-drag-region></span>
+      <div class="caption">
+        <button type="button" id="btnMinimize" aria-label="Réduire" title="Réduire" data-icon="minimize"></button>
+        <button type="button" id="btnClose" class="close" aria-label="Fermer (Capture Rider reste dans la zone de notification)" title="Fermer : Capture Rider reste dans la zone de notification" data-icon="caption_close"></button>
       </div>
-      <div class="shortcut">
-        <span>Capture (hors jeux)</span>
-        <span><kbd>Impr</kbd></span>
-      </div>
-    </div>
-    <div class="section" id="sectionConfig">
-      <div class="section-header" onclick="toggleSection('sectionConfig')">
-        <h2>Configuration</h2>
-        <span class="collapse-icon">▼</span>
-      </div>
-      <div class="section-content">
-        <div class="destination-row">
-          <span class="destination-label">Dossier :</span>
-          <span class="destination-path" id="currentPath" title="Cliquez pour changer" onclick="changePath()">Chargement...</span>
-          <button class="btn-folder" onclick="changePath()" title="Changer le dossier">&#128193;</button>
-          <button class="btn-folder" onclick="resetPath()" title="Réinitialiser">&#8635;</button>
+    </header>
+
+    <nav class="rail" aria-label="Réglages">
+      <button type="button" class="go" id="btnCapture" title="Capturer (Impr)" aria-keyshortcuts="PrintScreen">
+        <span data-icon="capture" data-size="22"></span><span>Capturer</span><small aria-hidden="true">Impr</small>
+      </button>
+      <div class="div" role="presentation"></div>
+      <button type="button" class="tool" data-page="general" aria-current="page"><span data-icon="general" data-size="20"></span><span>Général</span></button>
+      <button type="button" class="tool" data-page="saving"><span data-icon="save" data-size="20"></span><span>Enregis&shy;trement</span></button>
+      <button type="button" class="tool" data-page="timestamp"><span data-icon="clock" data-size="20"></span><span>Horodatage</span></button>
+      <div class="grow"></div>
+      <button type="button" class="tool" data-page="about"><span data-icon="info" data-size="20"></span><span>À propos</span></button>
+    </nav>
+
+    <main class="work">
+      <!-- Général -->
+      <section class="page" id="page-general" aria-labelledby="h-general">
+        <h1 id="h-general">Général</h1>
+        <h2 id="h-capture">Capturer</h2>
+        <div class="group" role="group" aria-labelledby="h-capture">
+          <div class="srow"><span class="ico" data-icon="capture"></span><div class="st"><span>Capture d'écran</span><small>Fonctionne aussi dans les jeux en plein écran</small></div>
+            <span class="keys" aria-label="Windows + Maj + Impr"><span class="kbd">Win</span><span class="plus">+</span><span class="kbd">Maj</span><span class="plus">+</span><span class="kbd">Impr</span></span></div>
+          <div class="srow"><span class="ico" data-icon="keyboard"></span><div class="st"><span>Capture rapide</span><small>Hors jeux en plein écran</small></div>
+            <span class="keys" aria-label="Impr"><span class="kbd">Impr</span></span></div>
+          <div class="srow"><span class="ico" data-icon="mouse"></span><div class="st"><span>Icône de la zone de notification</span><small>Clic : capturer · Clic droit : menu</small></div></div>
         </div>
-        <div class="path-section" style="margin-top: 8px;">
-          <label style="font-size: 12px;">
-            <input type="checkbox" id="autoStart" onchange="toggleAutoStart()">
-            <strong>Lancer au démarrage de Windows</strong>
-          </label>
+        <h2 id="h-windows">Windows</h2>
+        <div class="group" role="group" aria-labelledby="h-windows">
+          <div class="srow"><span class="ico" data-icon="power"></span><div class="st"><span id="l-autostart">Lancer au démarrage de Windows</span><small id="d-autostart">Capture Rider attend discrètement dans la zone de notification</small></div>
+            <button type="button" class="toggle" role="switch" aria-checked="false" id="autoStart" aria-labelledby="l-autostart" aria-describedby="d-autostart"></button></div>
+          <div class="srow"><span class="ico" data-icon="windows"></span><div class="st"><span id="l-prtscr">Réserver la touche Impr à Capture Rider</span><small id="d-prtscr">Désactive l'outil Capture d'écran de Windows sur cette touche (recommandé)</small></div>
+            <div class="end"><span class="chip warn" id="restartChip"><span data-icon="info" data-size="14"></span>Redémarrage de Windows requis</span>
+            <button type="button" class="toggle" role="switch" aria-checked="false" id="disableWindowsPrtScr" aria-labelledby="l-prtscr" aria-describedby="d-prtscr restartChip"></button></div></div>
         </div>
-        <div class="path-section" style="margin-top: 8px;">
-          <div class="option-row">
-            <label><strong>Format d'image :</strong></label>
-            <select id="imageFormat" onchange="updateImageFormat()">
-              <option value="jpg" selected>JPEG</option>
-              <option value="png">PNG</option>
-            </select>
+        <p class="note err" id="generalError" role="alert" hidden></p>
+        <h2 id="h-look">Apparence</h2>
+        <div class="srow"><span class="ico" data-icon="theme"></span><div class="st"><span id="l-theme">Thème</span><small>Auto suit le thème de Windows</small></div>
+          <div class="seg" role="radiogroup" id="theme" aria-labelledby="l-theme">
+            <button type="button" role="radio" aria-checked="true" data-value="auto">Auto</button><button type="button" role="radio" aria-checked="false" data-value="light">Clair</button><button type="button" role="radio" aria-checked="false" data-value="dark">Sombre</button>
+          </div></div>
+      </section>
+
+      <!-- Enregistrement -->
+      <section class="page" id="page-saving" aria-labelledby="h-saving" hidden>
+        <h1 id="h-saving">Enregistrement</h1>
+        <h2 id="h-file">Fichier</h2>
+        <div class="group" role="group" aria-labelledby="h-file">
+          <div class="srow"><span class="ico" data-icon="folder"></span><div class="st"><span id="l-folder">Dossier</span><span class="path" id="currentPath">Chargement…</span></div>
+            <div class="end"><button type="button" class="btn sm" id="btnChangeFolder" aria-describedby="l-folder">Changer…</button>
+            <button type="button" class="ib" id="btnResetFolder" title="Revenir au dossier par défaut" aria-label="Revenir au dossier par défaut" data-icon="reset"></button></div></div>
+          <div class="srow"><span class="ico" data-icon="image"></span><div class="st"><span id="l-format">Format</span><small>PNG : net, sans perte · JPEG : fichiers plus légers</small></div>
+            <div class="seg" role="radiogroup" id="imageFormat" aria-labelledby="l-format">
+              <button type="button" role="radio" aria-checked="false" data-value="png">PNG</button><button type="button" role="radio" aria-checked="false" data-value="jpg">JPEG</button>
+            </div></div>
+          <div class="srow"><span class="ico" data-icon="licence"></span><div class="st"><span>Nom des fichiers</span><small id="filenameExample">Date et heure de la capture, par exemple 2026-12-01T10-24-03_capture.png</small></div></div>
+        </div>
+        <h2 id="h-after">Après la capture</h2>
+        <div class="group" role="group" aria-labelledby="h-after">
+          <div class="srow"><span class="ico" data-icon="copy"></span><div class="st"><span id="l-clip">Copier aussi dans le presse-papiers</span><small>À chaque enregistrement</small></div>
+            <button type="button" class="toggle" role="switch" aria-checked="true" id="clipboardCopyToggle" aria-labelledby="l-clip"></button></div>
+          <div class="srow"><span class="ico" data-icon="bell"></span><div class="st"><span id="l-confirm">Confirmer l'enregistrement</span><small id="d-confirm">Une notification avec Ouvrir et Afficher dans le dossier</small></div>
+            <button type="button" class="toggle" role="switch" aria-checked="true" id="confirmCapture" aria-labelledby="l-confirm" aria-describedby="d-confirm"></button></div>
+        </div>
+        <p class="note err" id="savingError" role="alert" hidden></p>
+        <p class="note" style="margin-top:6px"><span data-icon="check"></span><span>Les réglages s'appliquent tout de suite.</span></p>
+      </section>
+
+      <!-- Horodatage -->
+      <section class="page" id="page-timestamp" aria-labelledby="h-timestamp" hidden>
+        <div class="page-head"><h1 id="h-timestamp">Horodatage</h1><label id="l-ts" for="timestampEnabled">Ajouter la date et l'heure</label>
+          <button type="button" class="toggle" role="switch" aria-checked="true" id="timestampEnabled" aria-labelledby="l-ts"></button></div>
+        <div style="display:grid;grid-template-columns:1fr 250px;gap:16px;align-items:start;margin-top:4px">
+          <div class="group" style="padding:16px 18px">
+            <div class="ctl-grid" id="timestampForm"></div>
+            <div style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" class="btn ghost sm" id="btnResetTimestamp"><span data-icon="reset"></span>Valeurs par défaut</button></div>
+          </div>
+          <div class="preview">
+            <b id="l-preview">Aperçu</b>
+            <div class="shot"><canvas id="previewCanvas" width="222" height="184" role="img" aria-labelledby="l-preview" aria-describedby="previewText"></canvas></div>
+            <small id="previewText">Le même aperçu s'affiche sur la zone pendant la capture, et chaque capture peut le modifier.</small>
           </div>
         </div>
-        <div class="path-section" style="margin-top: 8px;">
-          <label style="font-size: 12px;">
-            <input type="checkbox" id="clipboardCopyToggle" onchange="toggleClipboardCopy()" checked>
-            <strong>Copier dans le presse-papiers</strong>
-          </label>
-          <div class="info">
-            Copie automatiquement la capture dans le presse-papiers lors de l'enregistrement.
-          </div>
+        <p class="note err" id="timestampError" role="alert" hidden></p>
+      </section>
+
+      <!-- À propos -->
+      <section class="page" id="page-about" aria-labelledby="h-about" hidden>
+        <h1 id="h-about">À propos</h1>
+        <div class="hero"><span data-icon="logo" data-size="64"></span><div><h2>Capture Rider</h2><p id="versionLine">Version</p><p>Captures d'écran horodatées, sur tous vos écrans.</p></div></div>
+        <div class="group" style="margin-top:8px" id="aboutLinks">
+          <div class="srow"><span class="ico" data-icon="shield"></span><div class="st"><span>Confidentialité</span><small>Aucune donnée ne quitte votre PC</small></div>
+            <button type="button" class="btn sm" data-link="privacy">Lire la politique<span data-icon="external" data-size="14"></span></button></div>
+          <div class="srow"><span class="ico" data-icon="licence"></span><div class="st"><span>Licences</span><small>Bricolage Grotesque (SIL OFL 1.1) et bibliothèques open source</small></div>
+            <button type="button" class="btn sm" id="btnLicences" aria-expanded="false" aria-controls="licences">Voir</button></div>
+          <div class="srow"><span class="ico" data-icon="code"></span><div class="st"><span>Code source et signalement de bugs</span><small>GitHub</small></div>
+            <button type="button" class="btn sm" data-link="source">Ouvrir<span data-icon="external" data-size="14"></span></button></div>
         </div>
-        <div class="path-section" style="margin-top: 8px;">
-          <label style="font-size: 12px;">
-            <input type="checkbox" id="disableWindowsPrtScr" onchange="toggleWindowsPrtScr()">
-            <strong>Désactiver capture Windows (recommandé)</strong>
-          </label>
-          <div class="info">
-            Désactive l'outil de capture Windows pour que Smart PrtScr gère PrintScreen exclusivement.
-            <br><em>Redémarrage de Windows requis.</em>
-          </div>
+        <div id="licences" hidden>
+          <h2>Bricolage Grotesque</h2>
+          <p class="note">Police d'affichage, © 2022 The Bricolage Grotesque Project Authors, sous licence SIL Open Font License 1.1. Capture Rider est construit avec Tauri, image, imageproc, arboard, chrono et d'autres bibliothèques open source sous licences MIT ou Apache 2.0.</p>
+          <pre class="licence-text" id="licenceText"></pre>
         </div>
-      </div>
-    </div>
-
-    <div class="section collapsed" id="sectionTimestamp">
-      <div class="section-header" onclick="toggleSection('sectionTimestamp')">
-        <h2>Horodatage</h2>
-        <span class="collapse-icon">▼</span>
-      </div>
-      <div class="section-content">
-        <div class="path-section">
-          <div class="option-row" style="padding: 4px 0;">
-            <input type="checkbox" id="timestampEnabled" onchange="updateTimestampOptions()">
-            <label for="timestampEnabled" style="cursor: pointer;"><strong>Activer l'horodatage</strong></label>
-          </div>
-
-          <div id="timestampOptionsContainer" class="options-grid">
-            <div class="option-row">
-              <label>Type d'affichage</label>
-              <select id="timestampType" onchange="updateTimestampOptions()">
-                <option value="banner-dark" selected>Bandeau sombre</option>
-                <option value="banner-light">Bandeau clair</option>
-                <option value="overlay">Par-dessus l'image</option>
-              </select>
-            </div>
-
-            <div class="option-row">
-              <label>Position</label>
-              <select id="timestampPosition" onchange="updateTimestampOptions()">
-                <option value="bottom" selected>Bas</option>
-                <option value="top">Haut</option>
-              </select>
-            </div>
-
-            <div class="option-row">
-              <label>Taille du texte (px)</label>
-              <input type="number" id="timestampFontSize" min="8" max="72" value="14" onchange="updateTimestampOptions()">
-            </div>
-
-            <div class="option-row">
-              <label>Couleur du texte</label>
-              <select id="timestampTextColor" onchange="updateTimestampOptions()">
-                <option value="white" selected>Blanc</option>
-                <option value="black">Noir</option>
-                <option value="gray">Gris</option>
-                <option value="red">Rouge</option>
-                <option value="green">Vert</option>
-                <option value="blue">Bleu</option>
-                <option value="yellow">Jaune</option>
-                <option value="cyan">Cyan</option>
-                <option value="magenta">Magenta</option>
-              </select>
-            </div>
-
-            <div class="option-row">
-              <label>Alignement</label>
-              <select id="timestampTextAlign" onchange="updateTimestampOptions()">
-                <option value="left">Gauche</option>
-                <option value="center" selected>Centre</option>
-                <option value="right">Droite</option>
-              </select>
-            </div>
-
-            <div class="option-row">
-              <label>Style du texte</label>
-              <div class="style-buttons">
-                <label class="style-checkbox"><input type="checkbox" id="timestampBold" onchange="updateTimestampOptions()"> <b>G</b></label>
-                <label class="style-checkbox"><input type="checkbox" id="timestampItalic" onchange="updateTimestampOptions()"> <i>I</i></label>
-                <label class="style-checkbox"><input type="checkbox" id="timestampUnderline" onchange="updateTimestampOptions()"> <u>S</u></label>
-              </div>
-            </div>
-
-            <div class="option-row full-width" style="margin-top: 4px;">
-              <button onclick="resetTimestampOptions()">Réinitialiser</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    </div>
+      </section>
+    </main>
   </div>
 
-  <div class="notification" id="notification"></div>
-
-  <script src="window-fit.js"></script>
-  <script type="module">
-    const { invoke } = window.__TAURI__.core;
-    const { getCurrentWindow, LogicalSize } = window.__TAURI__.window;
-    const { listen } = window.__TAURI__.event;
-
-    const WINDOW_WIDTH = 450;
-
-    // Ajuster la hauteur de la fenêtre au contenu avec transition
-    async function adjustWindowHeight(animate = true) {
-      try {
-        const win = getCurrentWindow();
-        // Follow the content but stay within the screen; the page scrolls beyond that.
-        const targetHeight = WindowFit.fitWindowHeight(document.body.scrollHeight, window.screen.availHeight);
-
-        if (!animate) {
-          await win.setSize(new LogicalSize(WINDOW_WIDTH, targetHeight));
-          return;
-        }
-
-        const currentSize = await win.innerSize();
-        const startHeight = currentSize.height;
-        const diff = targetHeight - startHeight;
-        const duration = 200;
-        const steps = 15;
-        const stepTime = duration / steps;
-
-        for (let i = 1; i <= steps; i++) {
-          const progress = i / steps;
-          const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
-          const newHeight = Math.round(startHeight + diff * eased);
-          await win.setSize(new LogicalSize(WINDOW_WIDTH, newHeight));
-          await new Promise(r => setTimeout(r, stepTime));
-        }
-      } catch (error) {
-        console.error('Error resizing window:', error);
-      }
-    }
-
-    // Toggle section collapse with window resize
-    window.toggleSection = async function(sectionId) {
-      const section = document.getElementById(sectionId);
-      section.classList.toggle('collapsed');
-
-      // Resize window when timestamp section is toggled
-      if (sectionId === 'sectionTimestamp') {
-        setTimeout(() => adjustWindowHeight(true), 320);
-      }
-    }
-
-    // Charger le chemin actuel au démarrage
-    async function loadCurrentPath() {
-      try {
-        const path = await invoke('get_save_path');
-        document.getElementById('currentPath').textContent = path;
-      } catch (error) {
-        console.error('Error loading path:', error);
-      }
-    }
-
-    // Changer le dossier de destination
-    window.changePath = async function() {
-      try {
-        const newPath = await invoke('set_save_path');
-        if (newPath) {
-          document.getElementById('currentPath').textContent = newPath;
-          showNotification('Dossier modifié avec succès !');
-        }
-      } catch (error) {
-        console.error('Error changing path:', error);
-      }
-    }
-
-    // Réinitialiser au dossier par défaut
-    window.resetPath = async function() {
-      try {
-        const defaultPath = await invoke('reset_save_path');
-        document.getElementById('currentPath').textContent = defaultPath;
-        showNotification('Dossier réinitialisé au dossier par défaut');
-      } catch (error) {
-        console.error('Error resetting path:', error);
-      }
-    }
-
-    // Afficher une notification
-    function showNotification(message, type = 'success') {
-      const notif = document.getElementById('notification');
-      notif.textContent = message;
-      notif.style.background = type === 'warning' ? '#ff9800' : '#4caf50';
-      notif.style.display = 'block';
-      setTimeout(() => {
-        notif.style.display = 'none';
-      }, 3000);
-    }
-
-    // Charger le statut du démarrage automatique
-    async function loadAutoStart() {
-      try {
-        const autoStart = await invoke('get_auto_start');
-        document.getElementById('autoStart').checked = autoStart;
-      } catch (error) {
-        console.error('Error loading auto start:', error);
-      }
-    }
-
-    // Basculer le démarrage automatique
-    window.toggleAutoStart = async function() {
-      const checkbox = document.getElementById('autoStart');
-      const requested = checkbox.checked;
-      try {
-        // The backend returns the effective state (Windows may refuse, e.g. if the
-        // user disabled the app in Task Manager > Startup).
-        const effective = await invoke('set_auto_start', { enabled: requested });
-        checkbox.checked = effective;
-        if (effective === requested) {
-          showNotification(effective ? 'Démarrage automatique activé' : 'Démarrage automatique désactivé');
-        } else {
-          showNotification('Windows n\'a pas appliqué le changement', 'warning');
-        }
-      } catch (error) {
-        console.error('Error toggling auto start:', error);
-        checkbox.checked = !requested;
-        showNotification(String(error), 'warning');
-      }
-    }
-
-    // Basculer la copie dans le presse-papiers
-    window.toggleClipboardCopy = async function() {
-      const checkbox = document.getElementById('clipboardCopyToggle');
-      try {
-        await invoke('set_clipboard_copy_enabled', { enabled: checkbox.checked });
-        showNotification(checkbox.checked ? 'Copie dans le presse-papiers activée' : 'Copie dans le presse-papiers désactivée');
-      } catch (error) {
-        console.error('Error toggling clipboard copy:', error);
-      }
-    }
-
-    // Masquer la fenêtre (réduire dans le tray)
-    window.closeWindow = async function() {
-      try {
-        await invoke('hide_window', { label: 'main' });
-      } catch (error) {
-        console.error('Error hiding window:', error);
-      }
-    }
-
-    // Charger le statut de la capture Windows
-    async function loadWindowsPrtScr() {
-      try {
-        const disabled = await invoke('get_windows_prtscr_disabled');
-        document.getElementById('disableWindowsPrtScr').checked = disabled;
-      } catch (error) {
-        document.getElementById('disableWindowsPrtScr').checked = false;
-      }
-    }
-
-    // Basculer la capture Windows
-    window.toggleWindowsPrtScr = async function() {
-      const checkbox = document.getElementById('disableWindowsPrtScr');
-      try {
-        const success = await invoke('set_windows_prtscr_disabled', { disabled: checkbox.checked });
-        if (success) {
-          showNotification(checkbox.checked ?
-            'Capture Windows désactivée. Redémarrez Windows pour appliquer.' :
-            'Capture Windows réactivée. Redémarrez Windows pour appliquer.');
-        }
-      } catch (error) {
-        checkbox.checked = !checkbox.checked;
-        showNotification('Erreur: ' + error);
-      }
-    }
-
-    // Charger les options d'horodatage
-    async function loadTimestampOptions() {
-      try {
-        const options = await invoke('get_timestamp_options');
-        document.getElementById('timestampEnabled').checked = options.enabled;
-        document.getElementById('timestampType').value = options.type;
-        document.getElementById('timestampPosition').value = options.position;
-        document.getElementById('timestampFontSize').value = options.fontSize;
-        document.getElementById('timestampTextColor').value = options.textColor;
-        document.getElementById('timestampTextAlign').value = options.textAlign;
-        document.getElementById('timestampBold').checked = options.bold || false;
-        document.getElementById('timestampItalic').checked = options.italic || false;
-        document.getElementById('timestampUnderline').checked = options.underline || false;
-        updateOptionsContainerState(options.enabled);
-      } catch (error) {
-        console.error('Error loading timestamp options:', error);
-      }
-    }
-
-    // Mettre à jour l'état du conteneur d'options
-    function updateOptionsContainerState(enabled) {
-      const container = document.getElementById('timestampOptionsContainer');
-      if (enabled) {
-        container.classList.remove('options-disabled');
-      } else {
-        container.classList.add('options-disabled');
-      }
-    }
-
-    // Mettre à jour les options d'horodatage
-    window.updateTimestampOptions = async function() {
-      const options = {
-        enabled: document.getElementById('timestampEnabled').checked,
-        type: document.getElementById('timestampType').value,
-        position: document.getElementById('timestampPosition').value,
-        fontSize: parseInt(document.getElementById('timestampFontSize').value, 10),
-        textColor: document.getElementById('timestampTextColor').value,
-        textAlign: document.getElementById('timestampTextAlign').value,
-        bold: document.getElementById('timestampBold').checked,
-        italic: document.getElementById('timestampItalic').checked,
-        underline: document.getElementById('timestampUnderline').checked
-      };
-
-      updateOptionsContainerState(options.enabled);
-
-      try {
-        await invoke('set_timestamp_options', { options });
-        showNotification('Options d\'horodatage mises à jour');
-      } catch (error) {
-        console.error('Error updating timestamp options:', error);
-      }
-    }
-
-    // Réinitialiser les options d'horodatage
-    window.resetTimestampOptions = async function() {
-      try {
-        const options = await invoke('reset_timestamp_options');
-        document.getElementById('timestampEnabled').checked = options.enabled;
-        document.getElementById('timestampType').value = options.type;
-        document.getElementById('timestampPosition').value = options.position;
-        document.getElementById('timestampFontSize').value = options.fontSize;
-        document.getElementById('timestampTextColor').value = options.textColor;
-        document.getElementById('timestampTextAlign').value = options.textAlign;
-        document.getElementById('timestampBold').checked = options.bold || false;
-        document.getElementById('timestampItalic').checked = options.italic || false;
-        document.getElementById('timestampUnderline').checked = options.underline || false;
-        updateOptionsContainerState(options.enabled);
-        showNotification('Options d\'horodatage réinitialisées');
-      } catch (error) {
-        console.error('Error resetting timestamp options:', error);
-      }
-    }
-
-    // Charger le format d'image
-    async function loadImageFormat() {
-      try {
-        const format = await invoke('get_image_format');
-        document.getElementById('imageFormat').value = format;
-      } catch (error) {
-        document.getElementById('imageFormat').value = 'jpg';
-      }
-    }
-
-    // Mettre à jour le format d'image
-    window.updateImageFormat = async function() {
-      const format = document.getElementById('imageFormat').value;
-      try {
-        await invoke('set_image_format', { format });
-        showNotification(format === 'png' ? 'Format PNG sélectionné' : 'Format JPEG sélectionné');
-      } catch (error) {
-        console.error('Error updating image format:', error);
-      }
-    }
-
-    // Charger tous les paramètres au démarrage (un seul appel)
-    async function loadAllSettings() {
-      try {
-        const settings = await invoke('get_all_settings');
-
-        // Save path
-        document.getElementById('currentPath').textContent = settings.savePath;
-
-        // Auto start
-        document.getElementById('autoStart').checked = settings.autoStart;
-
-        // Image format
-        document.getElementById('imageFormat').value = settings.imageFormat;
-
-        // Windows PrtScr
-        document.getElementById('disableWindowsPrtScr').checked = settings.windowsPrtScrDisabled;
-
-        // Clipboard copy
-        document.getElementById('clipboardCopyToggle').checked = settings.clipboardCopyEnabled;
-
-        // Timestamp options
-        const opts = settings.timestampOptions;
-        document.getElementById('timestampEnabled').checked = opts.enabled;
-        document.getElementById('timestampType').value = opts.type;
-        document.getElementById('timestampPosition').value = opts.position;
-        document.getElementById('timestampFontSize').value = opts.fontSize;
-        document.getElementById('timestampTextColor').value = opts.textColor;
-        document.getElementById('timestampTextAlign').value = opts.textAlign;
-        document.getElementById('timestampBold').checked = opts.bold || false;
-        document.getElementById('timestampItalic').checked = opts.italic || false;
-        document.getElementById('timestampUnderline').checked = opts.underline || false;
-        updateOptionsContainerState(opts.enabled);
-
-        // Ajuster la hauteur après le chargement (sans animation)
-        setTimeout(() => adjustWindowHeight(false), 100);
-      } catch (error) {
-        console.error('Error loading settings:', error);
-      }
-    }
-
-    // Listen for clipboard copy failure events
-    listen('clipboard-copy-failed', (event) => {
-      showNotification(event.payload.message, 'warning');
-    });
-
-    loadAllSettings();
-  </script>
+  <script src="ui/icons.js"></script>
+  <script src="ui/controls.js"></script>
+  <script src="ui/timestamp-preview.js"></script>
+  <script src="ui/timestamp-form.js"></script>
+  <script src="settings.js"></script>
 </body>
 </html>

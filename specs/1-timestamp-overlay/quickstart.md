@@ -70,4 +70,4 @@ npm run tauri:dev
 npm run tauri:build
 ```
 
-Output: `src-tauri/target/release/smart-prtscr.exe`
+Output: `src-tauri/target/release/capture-rider.exe`
