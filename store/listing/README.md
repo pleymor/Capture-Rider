@@ -49,13 +49,16 @@ the 2:3 poster art (`StoreLogo9x16`, 720x1080 or 1440x2160), the 1:1 app tile ic
 otherwise the `en-us` one. The upload zip holds each file once, shared by every language that
 falls back to it (the way Microsoft's StoreBroker does it). Today:
 
-- `en-us`: every slot. The screenshots and trailer are **placeholders** (French interface)
-  until Task capture-rider-store-media-en delivers the English-interface set
-  (`marketing/store-submission/en/` on its branch): replace the files keeping their names, then
-  delete `en-us/media/PLACEHOLDER.md` (the dry run warns while it exists).
-- `fr-fr`: its own screenshots and trailer (French interface); logos and hero art from `en-us`.
+- `en-us`: every slot, English interface (Task capture-rider-store-media-en,
+  `marketing/store-submission/en/`).
+- `fr-fr`: its own screenshots and trailer (French interface, `marketing/store-submission/fr/`);
+  logos and hero art from `en-us`.
 - the 18 other languages: English media by fallback; texts translated from the English
   listing, **to be proofread by native speakers**.
+
+The `en-us` and `fr-fr` texts follow the marketing kit (`store-listing.txt`, `fiche-store.txt`),
+except that English writes the key as `PrtScn`, the label the app shows (`key.prtscr`).
+A `<lang>/media/PLACEHOLDER.md` file marks placeholder media: the dry run warns while it exists.
 
 ## Check offline
 

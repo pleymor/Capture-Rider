@@ -16,11 +16,11 @@
     "",
     "Capture Rider se fait discret dans la zone de notification : un clic sur son icône lance une capture, un clic droit ouvre le menu. Il peut se lancer au démarrage de Windows et se réserver la touche Impr écran (redémarrage de Windows requis). Win+Maj+Impr écran fonctionne aussi dans les jeux en plein écran.",
     "",
-    "Réglages : Général, Enregistrement, Horodatage et À propos, avec un thème clair, sombre ou automatique (qui suit Windows).",
+    "Réglages : Général, Enregistrement, Horodatage et À propos, avec un thème clair, sombre ou automatique (qui suit Windows) et le choix de la langue.",
     "",
     "Confidentialité : sans compte, sans télémétrie ; vos captures restent sur votre PC.",
     "",
-    "Interface en 20 langues, dont le français, l'anglais, l'espagnol, l'allemand, le portugais, le chinois, le japonais et l'arabe. Elle suit la langue d'affichage de Windows, ou celle choisie dans les réglages."
+    "Multilingue : l'interface parle 20 langues, dont le français et l'anglais. Par défaut elle suit la langue d'affichage de Windows ; le réglage Langue permet d'en choisir une autre, appliquée aussitôt aux fenêtres et au menu."
   ],
   "features": [
     "Tracez une zone sur n'importe quel écran : seul l'extérieur s'assombrit",
@@ -38,7 +38,7 @@
     "Win+Maj+Impr écran fonctionne aussi dans les jeux en plein écran",
     "Thème clair, sombre ou automatique",
     "Sans compte, sans télémétrie",
-    "Interface en 20 langues"
+    "Interface en 20 langues, dont français et anglais : suit Windows ou se choisit dans Réglages"
   ],
   "keywords": [
     "capture d'écran",

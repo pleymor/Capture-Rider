@@ -1,12 +1,12 @@
 {
   "title": "Capture Rider",
-  "shortDescription": "Press PrtScn, draw a zone, done: your screenshot is saved, timestamped and copied. Live timestamp preview, multi-monitor, lives in the tray. Interface in 20 languages.",
+  "shortDescription": "Press PrtScn, draw a zone, done: your screenshot is saved, timestamped and copied. Live timestamp preview, multi-monitor, lives in the tray. Available in 20 languages.",
   "description": [
     "Capture Rider (formerly Smart PrtScr) is a lightweight screenshot tool for Windows: press PrtScn, draw a zone, and your capture is saved, timestamped and copied to the clipboard.",
     "",
     "Draw a zone on any screen: only the outside is dimmed, so the zone keeps its true colours. A badge shows its size in pixels, and handles let you adjust it. A single click selects the whole screen.",
     "",
-    "The action bar sits right next to the zone: Save (Enter), Copy (Ctrl+C) or Cancel (Esc). The Options sheet sets the file name, format (PNG or JPEG), folder and timestamp of this capture, with a live preview on the zone.",
+    "The action bar sits right next to the zone: Save (Enter), Copy (Ctrl+C) or Cancel (Esc). The Capture options sheet sets the file name, format (PNG or JPEG), folder and timestamp of this capture, with a live preview on the zone.",
     "",
     "Timestamp: the date and time in a banner (dark or light) or over the image, at the top or bottom, aligned left, centre or right, in the size and colour you choose. The preview shows it exactly where it will be saved.",
     "",
@@ -14,13 +14,13 @@
     "",
     "Multi-monitor: the selection covers every connected screen, in any arrangement or scaling, and a zone can span several screens.",
     "",
-    "Capture Rider stays quietly in the notification area: click its icon to capture, right-click for the menu. It can start with Windows and reserve the PrtScn key for itself (Windows restart required). Win+Shift+PrtScn also works in full-screen games.",
+    "Capture Rider stays quietly in the system tray: click its icon to capture, right-click for the menu. It can start with Windows and reserve the PrtScn key for itself (Windows restart required). Win+Shift+PrtScn also works in full-screen games.",
     "",
-    "Settings pages General, Saving, Timestamp and About, with a light, dark or automatic theme (follows Windows).",
+    "Settings: General, Saving, Timestamp and About, with a light, dark or automatic theme (follows Windows) and a Language setting.",
     "",
     "Privacy: no account, no telemetry; your captures stay on your PC.",
     "",
-    "Interface in 20 languages, including English, French, Spanish, German, Portuguese, Chinese, Japanese and Arabic. It follows the Windows display language, or the one you pick in Settings."
+    "Multilingual: the interface speaks English, French and 18 more languages. It follows the Windows display language by default; the Language setting picks another one, applied at once to every window and the tray menu."
   ],
   "features": [
     "Draw a zone on any screen: only the outside is dimmed",
@@ -30,15 +30,15 @@
     "Real-time timestamp preview, exactly as saved",
     "Timestamp as a banner (dark or light) or over the image: position, size, colour, alignment",
     "Copy to the clipboard on every save (can be turned off)",
-    "Confirmation with Open and Show in folder",
+    "Confirmation notification with Open and Show in folder",
     "Multi-monitor, including a zone across several screens",
-    "Notification area icon: click to capture, right-click for the menu",
+    "System tray: click to capture, right-click for the menu",
     "Start with Windows (optional)",
     "Reserve the PrtScn key for Capture Rider (optional)",
     "Win+Shift+PrtScn also works in full-screen games",
     "Light, dark or automatic theme",
     "No account, no telemetry",
-    "Interface in 20 languages"
+    "Interface in English, French and 18 more languages: follows Windows or pick one in Settings"
   ],
   "keywords": [
     "screenshot",
