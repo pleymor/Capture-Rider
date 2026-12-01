@@ -1,0 +1,19 @@
+version: 1
+
+forge: github
+base: main
+
+review:
+  rules:
+    - CLAUDE.md
+
+gate:
+  - name: test-js
+    run: npm test
+  - name: test-rust
+    run: cd src-tauri && cargo test
+    instructions: "The app is Windows-only: run cargo test with the Windows Rust toolchain (on WSL, from a copy of the repository on a Windows drive through pwsh.exe), not the Linux one."
+
+# No pull request CI: the workflows in .github/workflows only run by hand or on tags and releases.
+ci:
+  required: false
