@@ -28,7 +28,7 @@ Install **Smart PrtScr** from the Microsoft Store: updates are automatic.
 From the [latest GitHub release](https://github.com/pleymor/Smart-PrtScr/releases/latest):
 
 - `smart-prtscr-<version>-win-x64-setup.exe`: installer (starts the app once installed)
-- `smart-prtscr-portable-<version>-win-x64.exe`: portable, place it anywhere and double-click it (needs the WebView2 runtime, present on Windows 10/11)
+- `smart-prtscr-portable-<version>-win-x64.exe`: portable, place it anywhere and double-click it (needs the Microsoft Edge WebView2 runtime, preinstalled on Windows 11)
 
 ### Option 3: Build from Source
 
@@ -114,8 +114,8 @@ GitHub > **Actions** > **Bump & Release** > **Run workflow**, choose `patch`, `m
 4. submits the MSIX to the Microsoft Store (`publish-store.ps1`, msstore CLI). This step is
    non-blocking: if it fails the release stays published and the submission is retried below.
 
-Certification then follows in [Partner Center](https://partner.microsoft.com/dashboard)
-(usually a few hours to 3 days). The listing (description, screenshots, release notes) is
+Certification then follows in [Partner Center](https://partner.microsoft.com/dashboard).
+The listing (description, screenshots, release notes) is
 kept from the previous submission; edit it in Partner Center when needed.
 
 ### Other workflows
