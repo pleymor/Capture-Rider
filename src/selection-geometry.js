@@ -71,12 +71,15 @@
     return { x: Math.max(zone.x, area.x) + 8, y: Math.max(zone.y, area.y) + 8 };
   }
 
-  // Options sheet: docked to the monitor edge away from the zone.
+  // Options sheet: docked to the monitor edge away from the zone, clear of
+  // the taskbar area at the bottom (60 px) when the monitor is tall enough.
+  const SHEET_BOTTOM = 60;
   function placeSheet(zone, monitor, width) {
+    const bottom = monitor.height >= 600 ? SHEET_BOTTOM : MARGIN;
     const w = Math.min(width, monitor.width - 2 * MARGIN);
     const side = zone.x + zone.width / 2 > monitor.x + monitor.width / 2 ? 'left' : 'right';
     const x = side === 'left' ? monitor.x + MARGIN : monitor.x + monitor.width - MARGIN - w;
-    return { x, y: monitor.y + MARGIN, width: w, height: monitor.height - 2 * MARGIN, side };
+    return { x, y: monitor.y + MARGIN, width: w, height: monitor.height - MARGIN - bottom, side };
   }
 
   // The part of the monitor the sheet leaves free (for placing the bar).
