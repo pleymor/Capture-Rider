@@ -137,11 +137,13 @@ for (const lang of LANGS) {
           I18n.set(p);
           return { dir: document.documentElement.dir, lang: document.documentElement.lang, h1: document.getElementById('h-general').textContent,
             capture: document.querySelector('.rail .go span[data-i18n]').textContent, title: document.title,
-            select: document.getElementById('language').options[0].textContent };
+            select: document.getElementById('language').options[0].textContent,
+            path: document.getElementById('currentPath').textContent };
         }, payload(next));
         const m = locale(next);
         const want = { dir: next === 'ar' ? 'rtl' : 'ltr', lang: next, h1: m['page.general'], capture: m['action.capture'] };
         for (const k of Object.keys(want)) if (got[k] !== want[k]) problems.push(`live switch to ${next}: ${k} = ${got[k]}, expected ${want[k]}`);
+        if (got.path !== 'C:\\Users\\Public\\Pictures\\Screenshots') problems.push(`live switch to ${next}: folder path became "${got.path}"`);
         if (!got.title.endsWith(m['settings.title'])) problems.push(`live switch to ${next}: title ${got.title}`);
         if (!got.select.includes(registry.languages.find((l) => l.code === next).name)) problems.push(`live switch to ${next}: Auto option ${got.select}`);
       }

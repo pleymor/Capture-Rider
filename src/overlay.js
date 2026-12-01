@@ -410,6 +410,8 @@
     } catch (e) { log('set_save_path failed: ' + e); }
   });
   function showPath(path) {
+    // The path replaces "Chargement…": a language change must not bring it back.
+    $('destinationPath').removeAttribute('data-i18n');
     $('destinationPath').textContent = path;
     $('destinationPath').title = path;
   }

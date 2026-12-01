@@ -127,6 +127,8 @@
 
   // ── Enregistrement ──────────────────────────────────────────────────────
   const showPath = (path) => {
+    // The path replaces "Chargement…": a language change must not bring it back.
+    $('currentPath').removeAttribute('data-i18n');
     $('currentPath').textContent = path;
     $('currentPath').title = path;
   };
