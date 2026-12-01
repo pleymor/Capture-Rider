@@ -19,17 +19,16 @@ A lightweight screenshot tool for Windows with real-time timestamp preview, mult
 
 ## Installation
 
-### Option 1: Installer (Recommended)
+### Option 1: Microsoft Store (Recommended)
 
-1. Download `Smart PrtScr Setup.exe` from the releases
-2. Run the installer and follow the instructions
-3. The application starts automatically after installation
+Install **Smart PrtScr** from the Microsoft Store: updates are automatic.
 
-### Option 2: Portable Version
+### Option 2: Installer or portable exe
 
-1. Download `Smart PrtScr Portable.exe` from the releases
-2. Place it anywhere you like
-3. Double-click to run
+From the [latest GitHub release](https://github.com/pleymor/Smart-PrtScr/releases/latest):
+
+- `smart-prtscr-<version>-win-x64-setup.exe`: installer (starts the app once installed)
+- `smart-prtscr-portable-<version>-win-x64.exe`: portable, place it anywhere and double-click it (needs the WebView2 runtime, present on Windows 10/11)
 
 ### Option 3: Build from Source
 
@@ -42,63 +41,6 @@ npm run tauri:dev
 
 # Build for production
 npm run tauri:build
-```
-
-### Option 4: Build MSIX for Microsoft Store
-
-#### Prerequisites
-
-- [Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk/) (provides `makeappx.exe`)
-- Store icons in `src-tauri/icons/`:
-  - `StoreLogo.png` (50x50)
-  - `Square44x44Logo.png` (44x44)
-  - `Square71x71Logo.png` (71x71)
-  - `Square150x150Logo.png` (150x150)
-  - `Square310x310Logo.png` (310x310)
-
-#### Build Steps
-
-```powershell
-# Build and create MSIX package
-.\build-msix.ps1
-
-# Skip Tauri build if already built
-.\build-msix.ps1 -SkipBuild
-```
-
-The MSIX package will be created in `msix-output/`.
-
-#### Submission
-
-**Option A: CLI (Recommended)**
-
-```powershell
-# Install Microsoft Store CLI (first time only)
-winget install "Microsoft Store Developer CLI"
-
-# Build and publish in one command
-.\publish-store.ps1
-
-# Or publish an existing build
-.\publish-store.ps1 -SkipBuild
-
-# Dry run (see what would happen)
-.\publish-store.ps1 -DryRun
-```
-
-**Option B: Manual**
-
-1. Upload the unsigned MSIX to [Partner Center](https://partner.microsoft.com/dashboard)
-2. Microsoft will sign it with your Store certificate
-
-#### Local Testing (Optional)
-
-```powershell
-# Create a self-signed certificate
-New-SelfSignedCertificate -Type Custom -Subject "CN=TestCert" -KeyUsage DigitalSignature -FriendlyName "Test Cert" -CertStoreLocation "Cert:\CurrentUser\My"
-
-# Export to PFX and sign
-signtool sign /fd SHA256 /a /f cert.pfx /p password .\msix-output\SmartPrtScr_*.msix
 ```
 
 ## Usage
@@ -150,6 +92,71 @@ Right-click the tray icon to:
 ## Requirements
 
 - Windows 10 or 11
+
+## Releasing
+
+Releases are automated with GitHub Actions, the same way as PDF Rider. The version
+lives in the git tag (`vX.Y.Z`); `src-tauri/tauri.conf.json` and `Cargo.toml` are stamped with it in CI
+only and are not bumped by a commit.
+
+### Normal path: Bump & Release
+
+GitHub > **Actions** > **Bump & Release** > **Run workflow**, choose `patch`, `minor` or `major`
+(`gh workflow run bump.yml -f bump=patch`). The single Windows job (`.github/workflows/bump.yml`):
+
+1. computes the next version from the latest `vX.Y.Z` tag, or from `tauri.conf.json`
+   when it is higher (the first run goes from 2.0.3 to 2.0.4) (`scripts/release/next-version.sh`);
+2. stamps it into `tauri.conf.json` and `Cargo.toml` (`scripts/release/set-version.sh`), builds the app
+   (`npm run tauri build -- --bundles nsis`) and the MSIX (`build-msix.ps1 -SkipBuild -Version X.Y.Z`);
+3. pushes the tag and creates the GitHub release with generated notes and three assets:
+   `smart-prtscr-portable-X.Y.Z-win-x64.exe`, `smart-prtscr-X.Y.Z-win-x64-setup.exe`,
+   `smart-prtscr-X.Y.Z-win-x64.msix`;
+4. submits the MSIX to the Microsoft Store (`publish-store.ps1`, msstore CLI). This step is
+   non-blocking: if it fails the release stays published and the submission is retried below.
+
+Certification then follows in [Partner Center](https://partner.microsoft.com/dashboard)
+(usually a few hours to 3 days). The listing (description, screenshots, release notes) is
+kept from the previous submission; edit it in Partner Center when needed.
+
+### Other workflows
+
+- **Publish to Microsoft Store** (`.github/workflows/store-publish.yml`): run it by hand with a
+  tag (`gh workflow run store-publish.yml -f tag=v2.0.4`) to resubmit the MSIX of an existing
+  release. It also runs when a release is published by a person; releases created by the
+  workflows themselves (GITHUB_TOKEN) do not trigger it, so nothing is submitted twice.
+- **Release** (`.github/workflows/release.yml`): pushing a `vX.Y.Z` tag by hand builds the same
+  assets and creates the GitHub release, without Store submission (run Publish to Microsoft Store after).
+
+### Repository secrets
+
+Settings > Secrets and variables > Actions, same names as PDF Rider (same Partner Center account):
+
+| Secret | Value |
+|--------|-------|
+| `MICROSOFT_STORE_TENANT_ID` | Microsoft Entra (Azure AD) tenant ID linked to Partner Center |
+| `MICROSOFT_STORE_CLIENT_ID` | Application (client) ID of the Entra app added to Partner Center as a Manager |
+| `MICROSOFT_STORE_CLIENT_SECRET` | A client secret of that Entra app |
+
+The seller ID and Store ID are not secret and are set in `publish-store.ps1`. The MSIX is
+unsigned: the Store signs it, so no signing secret is needed.
+
+### Building the MSIX by hand
+
+Prerequisites: [Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk/)
+(`makeappx.exe`), and the Store icons in `src-tauri/icons/` (`StoreLogo.png` 50x50,
+`Square44x44Logo.png`, `Square71x71Logo.png`, `Square150x150Logo.png`, `Square310x310Logo.png`).
+
+```powershell
+.\build-msix.ps1                              # build the app, then the MSIX
+.\build-msix.ps1 -SkipBuild -Version 2.0.4    # package an existing build
+# Output: msix-output\SmartPrtScr_2.0.4.0_x64.msix
+
+# Manual submission fallback (after `winget install "Microsoft Store Developer CLI"` and `msstore reconfigure`)
+.\publish-store.ps1 -MsixPath .\msix-output\SmartPrtScr_2.0.4.0_x64.msix [-DryRun]
+```
+
+For local testing, sign the MSIX with a self-signed certificate whose subject matches the
+manifest publisher, e.g. `signtool sign /fd SHA256 /a /f cert.pfx /p password .\msix-output\SmartPrtScr_*.msix`.
 
 ## Tech Stack
 

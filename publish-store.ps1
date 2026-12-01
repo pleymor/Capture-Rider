@@ -1,133 +1,77 @@
-# Publish MSIX to Microsoft Store using MSStoreCLI
-# Prerequisites: winget install "Microsoft Store Developer CLI"
-# Docs: https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/overview
+# Submit an MSIX to the Microsoft Store with the Microsoft Store Developer CLI (msstore).
+#
+# Used by the GitHub workflows (bump.yml, store-publish.yml) after the GitHub release,
+# and usable by hand as a fallback:
+#   .\publish-store.ps1 -MsixPath .\msix-output\SmartPrtScr_2.0.4.0_x64.msix
+#   .\publish-store.ps1 -MsixPath <file> -DryRun
+#
+# Credentials: when MICROSOFT_STORE_TENANT_ID, MICROSOFT_STORE_CLIENT_ID and
+# MICROSOFT_STORE_CLIENT_SECRET are set (CI), msstore is configured from them;
+# otherwise the existing local msstore configuration is used (run `msstore reconfigure` once).
+# Docs: https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/overview
 
 param(
-    [switch]$SkipBuild,
-    [switch]$DryRun,
-    [switch]$UpdateMetadata,
-    [switch]$GetMetadata,
-    [string]$AppId = ""  # Your Store App ID (e.g., "9NXXXXX")
+    [Parameter(Mandatory = $true)]
+    [string]$MsixPath,
+    # Store ID of Smart PrtScr (Partner Center > Product identity)
+    [string]$AppId = "__STORE_APP_ID__",
+    # Partner Center seller ID (Account settings > Legal info > Developer), shared with PDF Rider
+    [string]$SellerId = "92945690",
+    [switch]$DryRun
 )
 
 $ErrorActionPreference = "Stop"
-$MetadataFile = ".\store-metadata.json"
 
-# Check if msstore CLI is installed
-$msstore = Get-Command msstore -ErrorAction SilentlyContinue
-if (-not $msstore) {
-    Write-Host "MSStoreCLI not found. Installing..." -ForegroundColor Yellow
-    winget install "Microsoft Store Developer CLI"
-
-    # Refresh PATH
-    $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path", "User")
-
-    $msstore = Get-Command msstore -ErrorAction SilentlyContinue
-    if (-not $msstore) {
-        Write-Error "Failed to install MSStoreCLI. Please restart your terminal and try again."
-        exit 1
-    }
+if (-not (Test-Path $MsixPath)) {
+    Write-Error "MSIX not found: $MsixPath"
+    exit 1
 }
+$MsixPath = (Resolve-Path $MsixPath).Path
 
-Write-Host "Using MSStoreCLI: $($msstore.Source)" -ForegroundColor Cyan
-
-# Check authentication
-Write-Host "`n=== Checking authentication ===" -ForegroundColor Green
-$configCheck = msstore apps list 2>&1
-if ($configCheck -match "not configured" -or $configCheck -match "authenticate" -or $LASTEXITCODE -ne 0) {
-    Write-Host "MSStoreCLI not configured. Running setup..." -ForegroundColor Yellow
-    msstore reconfigure
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "Configuration failed"
-        exit 1
-    }
-}
-
-# Mode: Get metadata from existing submission
-if ($GetMetadata) {
-    if (-not $AppId) {
-        Write-Host "`nAvailable apps:" -ForegroundColor Cyan
-        msstore apps list
-        Write-Host "`nUsage: .\publish-store.ps1 -GetMetadata -AppId <APP_ID>" -ForegroundColor Yellow
-        exit 0
-    }
-
-    Write-Host "`n=== Fetching metadata for $AppId ===" -ForegroundColor Green
-    msstore submission get $AppId | Out-File -FilePath $MetadataFile -Encoding utf8
-    Write-Host "Metadata saved to: $MetadataFile" -ForegroundColor Cyan
-    exit 0
-}
-
-# Mode: Update metadata only
-if ($UpdateMetadata) {
-    if (-not $AppId) {
-        Write-Host "Error: -AppId required for metadata update" -ForegroundColor Red
-        Write-Host "Usage: .\publish-store.ps1 -UpdateMetadata -AppId <APP_ID>" -ForegroundColor Yellow
-        exit 1
-    }
-
-    if (-not (Test-Path $MetadataFile)) {
-        Write-Host "Error: $MetadataFile not found" -ForegroundColor Red
-        Write-Host "First run: .\publish-store.ps1 -GetMetadata -AppId $AppId" -ForegroundColor Yellow
-        exit 1
-    }
-
-    Write-Host "`n=== Updating metadata for $AppId ===" -ForegroundColor Green
-
-    if ($DryRun) {
-        Write-Host "[DRY RUN] Would update metadata from: $MetadataFile" -ForegroundColor Yellow
-    } else {
-        msstore submission updateMetadata $AppId $MetadataFile
-        if ($LASTEXITCODE -ne 0) {
-            Write-Error "Metadata update failed"
-            exit 1
-        }
-        Write-Host "Metadata updated successfully" -ForegroundColor Green
-    }
-    exit 0
-}
-
-# Default mode: Build and publish MSIX
-
-# Step 1: Build MSIX if needed
-if (-not $SkipBuild) {
-    Write-Host "`n=== Building MSIX package ===" -ForegroundColor Green
-    & .\build-msix.ps1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "MSIX build failed"
-        exit 1
-    }
-}
-
-# Step 2: Find the MSIX file
-$msixFile = Get-ChildItem ".\msix-output\*.msix" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-if (-not $msixFile) {
-    Write-Error "No MSIX file found in msix-output/. Run without -SkipBuild first."
+if ($AppId -notmatch '^9[A-Z0-9]{11}$') {
+    Write-Error "Invalid Store ID '$AppId': set the Smart PrtScr Store ID (9xxxxxxxxxxx) in publish-store.ps1"
     exit 1
 }
 
-Write-Host "`nMSIX package: $($msixFile.Name)" -ForegroundColor Cyan
-
-# Step 3: Publish
-Write-Host "`n=== Publishing to Microsoft Store ===" -ForegroundColor Green
-
 if ($DryRun) {
-    Write-Host "[DRY RUN] Would publish: $($msixFile.FullName)" -ForegroundColor Yellow
-    Write-Host "[DRY RUN] Command: msstore publish `"$($msixFile.FullName)`"" -ForegroundColor Yellow
-} else {
-    msstore publish $msixFile.FullName
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "Publishing failed"
-        exit 1
-    }
-
-    Write-Host "`n=== Publication submitted ===" -ForegroundColor Green
-    Write-Host "Check status with: msstore submission status" -ForegroundColor Cyan
+    Write-Host "[DRY RUN] Would run: msstore publish `"$MsixPath`" --appId $AppId" -ForegroundColor Yellow
+    exit 0
 }
 
-Write-Host "`n=== Available commands ===" -ForegroundColor Yellow
-Write-Host "  .\publish-store.ps1                        # Build + publish MSIX"
-Write-Host "  .\publish-store.ps1 -SkipBuild             # Publish existing MSIX"
-Write-Host "  .\publish-store.ps1 -GetMetadata -AppId X  # Download current metadata"
-Write-Host "  .\publish-store.ps1 -UpdateMetadata -AppId X  # Push metadata changes"
-Write-Host "  msstore submission status                  # Check submission status"
+if (-not (Get-Command msstore -ErrorAction SilentlyContinue)) {
+    Write-Error "msstore not found. Install it with: winget install `"Microsoft Store Developer CLI`""
+    exit 1
+}
+
+if ($env:MICROSOFT_STORE_TENANT_ID -and $env:MICROSOFT_STORE_CLIENT_ID -and $env:MICROSOFT_STORE_CLIENT_SECRET) {
+    Write-Host "Configuring msstore from MICROSOFT_STORE_* environment variables" -ForegroundColor Cyan
+
+    # settings.json holds tenant, seller and client IDs (no secret)
+    $configDir = "$env:LOCALAPPDATA\Microsoft\MSStore.CLI"
+    New-Item -ItemType Directory -Path $configDir -Force | Out-Null
+    $config = @{
+        TenantId = $env:MICROSOFT_STORE_TENANT_ID
+        SellerId = [int64]$SellerId
+        ClientId = $env:MICROSOFT_STORE_CLIENT_ID
+    } | ConvertTo-Json
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText((Join-Path $configDir "settings.json"), $config, $utf8NoBom)
+
+    # The client secret goes to Windows Credential Manager,
+    # under the target name msstore reads: "MicrosoftStoreCli:user={clientId}"
+    $clientId = $env:MICROSOFT_STORE_CLIENT_ID
+    cmdkey /generic:"MicrosoftStoreCli:user=$clientId" /user:$clientId /pass:$env:MICROSOFT_STORE_CLIENT_SECRET | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "cmdkey failed to store the client secret"
+        exit 1
+    }
+}
+
+Write-Host "Submitting $MsixPath to the Microsoft Store (app $AppId)..." -ForegroundColor Green
+msstore publish $MsixPath --appId $AppId
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "msstore publish failed"
+    exit 1
+}
+
+Write-Host "Submission created. Follow certification in Partner Center: https://partner.microsoft.com/dashboard" -ForegroundColor Cyan

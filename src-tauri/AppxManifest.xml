@@ -7,10 +7,11 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 desktop rescap">
 
+  <!-- Version is stamped by build-msix.ps1 from the release tag (or tauri.conf.json). -->
   <Identity
     Name="Pleymor.smart-prtscr"
     Publisher="CN=B79D1225-9D8B-4940-8036-D7FDBD5EA2D3"
-    Version="2.0.3.0"
+    Version="0.0.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

@@ -1,0 +1,89 @@
+name: Release
+
+# Fallback path: pushing a vX.Y.Z tag by hand builds the Windows assets and creates
+# the GitHub release. Bump & Release (bump.yml) is the normal path.
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract version from tag
+        id: version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Extracted version: $VERSION"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Update version in tauri.conf.json
+        shell: bash
+        run: scripts/release/set-version.sh "${{ steps.version.outputs.version }}"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build Tauri app
+        run: npm run tauri build -- --bundles nsis
+
+      - name: Build MSIX package
+        shell: pwsh
+        run: |
+          .\build-msix.ps1 -SkipBuild -Version "${{ steps.version.outputs.version }}"
+
+      - name: Stage artifacts
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          cp "src-tauri/target/release/smart-prtscr.exe" \
+             "smart-prtscr-portable-${VERSION}-win-x64.exe"
+          cp "src-tauri/target/release/bundle/nsis/Smart PrtScr_${VERSION}_x64-setup.exe" \
+             "smart-prtscr-${VERSION}-win-x64-setup.exe"
+          cp "msix-output/SmartPrtScr_${VERSION}.0_x64.msix" \
+             "smart-prtscr-${VERSION}-win-x64.msix"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            smart-prtscr-portable-${{ steps.version.outputs.version }}-win-x64.exe
+            smart-prtscr-${{ steps.version.outputs.version }}-win-x64-setup.exe
+            smart-prtscr-${{ steps.version.outputs.version }}-win-x64.msix
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
