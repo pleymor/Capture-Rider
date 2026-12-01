@@ -42,7 +42,7 @@ test('switches are buttons with role="switch" and a label', () => {
 });
 
 test('every setting of the old Options window is still there', () => {
-  for (const id of ['autoStart', 'disableWindowsPrtScr', 'imageFormat', 'clipboardCopyToggle', 'btnChangeFolder', 'btnResetFolder', 'timestampEnabled', 'timestampForm', 'btnResetTimestamp']) {
+  for (const id of ['autoStart', 'disableWindowsPrtScr', 'imageFormat', 'clipboardCopyToggle', 'confirmCapture', 'btnChangeFolder', 'btnResetFolder', 'timestampEnabled', 'timestampForm', 'btnResetTimestamp']) {
     assert.match(html, new RegExp(`id="${id}"`), `missing #${id}`);
   }
 });

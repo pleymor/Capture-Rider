@@ -108,6 +108,10 @@
     invoke('set_clipboard_copy_enabled', { enabled }).catch((e) => console.error('set_clipboard_copy_enabled', e));
   });
 
+  const confirm = Controls.switchControl($('confirmCapture'), (enabled) => {
+    invoke('set_confirm_capture', { enabled }).catch((e) => console.error('set_confirm_capture', e));
+  });
+
   // ── Horodatage ──────────────────────────────────────────────────────────
   const saveTimestamp = (options) => {
     invoke('set_timestamp_options', { options }).catch((e) => console.error('set_timestamp_options', e));
@@ -183,6 +187,7 @@
       format.set(s.imageFormat === 'png' ? 'png' : 'jpg');
       updateFilenameExample();
       clipboard.set(s.clipboardCopyEnabled);
+      confirm.set(s.confirmCapture !== false);
       form.set(s.timestampOptions);
       tsEnabled.set(s.timestampOptions.enabled);
       Theme.set(s.theme);

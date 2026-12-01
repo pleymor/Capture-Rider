@@ -23,7 +23,7 @@ test('every window links the shared stylesheet and boots the theme in <head>', (
 });
 
 test('every window is in French', () => {
-  for (const page of pages) assert.match(read(page), /<html lang="fr">/, page);
+  for (const page of pages) assert.match(read(page), /<html lang="fr"[ >]/, page);
 });
 
 test('every window opened by the backend is in the capability, and only those', () => {
@@ -34,4 +34,8 @@ test('every window opened by the backend is in the capability, and only those', 
 test('the separate save dialog is gone', () => {
   assert.ok(!pages.includes('filename-dialog.html'));
   assert.doesNotMatch(lib, /filename-dialog|focus_dialog/);
+});
+
+test('no English message reaches the user', () => {
+  assert.doesNotMatch(lib, /Screenshot saved but clipboard copy failed/);
 });

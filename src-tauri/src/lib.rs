@@ -164,7 +164,75 @@ pub struct AppState {
     pub desktop_bounds: Mutex<Option<Rect>>,
     /// Monitors inside the current capture (image pixels).
     pub monitors: Mutex<Vec<MonitorRegion>>,
+    /// Last saved capture, for the toast's Ouvrir, Afficher dans le dossier
+    /// and Réessayer la copie.
+    pub last_capture: Mutex<Option<LastCapture>>,
+    /// What the confirmation toast shows, and the work area it sits in
+    /// (physical pixels) with that monitor's scale factor.
+    pub toast: Mutex<Option<ToastInfo>>,
+    pub toast_area: Mutex<Option<(Rect, f64)>>,
 }
+
+pub struct LastCapture {
+    pub path: String,
+    pub rgba: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Content of the confirmation toast (see src/ui/toast-content.js).
+#[derive(Clone, Serialize, Debug, PartialEq)]
+pub struct ToastInfo {
+    /// "saved", "clipboard-error" or "copied".
+    pub kind: String,
+    pub path: Option<String>,
+    pub filename: Option<String>,
+    pub copied: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ClipboardOutcome {
+    Copied,
+    Failed,
+    Disabled,
+}
+
+/// Toast after a save: shown when the confirmation is on, and always for a
+/// clipboard error (the file is saved, but the user expects the copy).
+fn toast_after_save(path: &str, filename: &str, clipboard: ClipboardOutcome, confirm: bool) -> Option<ToastInfo> {
+    let kind = match (clipboard, confirm) {
+        (ClipboardOutcome::Failed, _) => "clipboard-error",
+        (_, true) => "saved",
+        (_, false) => return None,
+    };
+    Some(ToastInfo {
+        kind: kind.to_string(),
+        path: Some(path.to_string()),
+        filename: Some(filename.to_string()),
+        copied: clipboard == ClipboardOutcome::Copied,
+    })
+}
+
+fn toast_after_copy(confirm: bool) -> Option<ToastInfo> {
+    confirm.then(|| ToastInfo { kind: "copied".to_string(), path: None, filename: None, copied: true })
+}
+
+/// Without the toast, the saved file is shown in Explorer, as before.
+fn opens_explorer_after_save(confirm: bool) -> bool {
+    !confirm
+}
+
+/// Top-left corner of a toast window of `size` (physical pixels) in the
+/// bottom-right corner of `work_area`. The page keeps its own margins.
+fn toast_position(work_area: Rect, size: (u32, u32)) -> (i32, i32) {
+    (
+        work_area.x + work_area.width as i32 - size.0 as i32,
+        work_area.y + work_area.height as i32 - size.1 as i32,
+    )
+}
+
+/// Toast window width in logical pixels: a 450 px card plus the page margins.
+const TOAST_WIDTH: f64 = 482.0;
 
 #[derive(Clone)]
 pub struct PendingScreenshot {
@@ -250,12 +318,6 @@ pub struct SaveData {
     pub image_format: String,
 }
 
-// Event payload for clipboard copy failure notification
-#[derive(Clone, Serialize)]
-pub struct ClipboardErrorPayload {
-    pub message: String,
-}
-
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct AllSettings {
     #[serde(rename = "savePath")]
@@ -272,6 +334,8 @@ pub struct AllSettings {
     pub clipboard_copy_enabled: bool,
     /// "auto" (follows Windows), "light" or "dark".
     pub theme: String,
+    #[serde(rename = "confirmCapture")]
+    pub confirm_capture: bool,
 }
 
 /// Theme settings accepted by the settings window; anything else is "auto".
@@ -492,6 +556,7 @@ async fn get_all_settings(app: AppHandle) -> Result<AllSettings, String> {
         .unwrap_or(true);
 
     let theme = normalize_theme(store.get("theme").as_ref().and_then(|v| v.as_str())).to_string();
+    let confirm_capture = confirm_capture_enabled(&app);
 
     Ok(AllSettings {
         save_path,
@@ -501,7 +566,30 @@ async fn get_all_settings(app: AppHandle) -> Result<AllSettings, String> {
         timestamp_options,
         clipboard_copy_enabled,
         theme,
+        confirm_capture,
     })
+}
+
+/// "Confirmer l'enregistrement" (default: on).
+fn confirm_capture_enabled<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.store("settings.json")
+        .ok()
+        .and_then(|store| store.get("confirmCapture"))
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true)
+}
+
+#[tauri::command]
+async fn get_confirm_capture(app: AppHandle) -> Result<bool, String> {
+    Ok(confirm_capture_enabled(&app))
+}
+
+#[tauri::command]
+async fn set_confirm_capture(app: AppHandle, enabled: bool) -> Result<bool, String> {
+    let store = app.store("settings.json").map_err(|e| e.to_string())?;
+    store.set("confirmCapture", serde_json::json!(enabled));
+    store.save().map_err(|e| e.to_string())?;
+    Ok(enabled)
 }
 
 #[tauri::command]
@@ -794,6 +882,7 @@ async fn save_screenshot(
 
     // Save file
     fs::write(&full_path, &processed.encoded_bytes).map_err(|e| e.to_string())?;
+    let full_path_str = full_path.to_string_lossy().to_string();
 
     // Copy to clipboard if enabled (after successful file save per FR-006)
     let store = app.store("settings.json").map_err(|e| e.to_string())?;
@@ -801,32 +890,50 @@ async fn save_screenshot(
         .and_then(|v| v.as_bool())
         .unwrap_or(true); // Default: enabled (FR-003)
 
-    if clipboard_enabled {
+    let clipboard = if clipboard_enabled {
         // Use raw RGBA directly - no re-decoding needed
-        if let Err(e) = copy_rgba_to_clipboard(processed.rgba_pixels, processed.width, processed.height) {
-            // FR-005: File save succeeded, emit error event but don't fail
-            println!("[LOG] {} Clipboard copy failed: {}", Local::now().format("%H:%M:%S%.3f"), e);
-            let _ = app.emit("clipboard-copy-failed", ClipboardErrorPayload {
-                message: "Screenshot saved but clipboard copy failed".to_string(),
-            });
-        } else {
-            println!("[LOG] {} Screenshot copied to clipboard", Local::now().format("%H:%M:%S%.3f"));
+        match copy_rgba_to_clipboard(processed.rgba_pixels.clone(), processed.width, processed.height) {
+            Ok(()) => {
+                println!("[LOG] {} Screenshot copied to clipboard", Local::now().format("%H:%M:%S%.3f"));
+                ClipboardOutcome::Copied
+            }
+            Err(e) => {
+                // FR-005: the file is saved; the toast reports the copy error.
+                println!("[LOG] {} Clipboard copy failed: {}", Local::now().format("%H:%M:%S%.3f"), e);
+                ClipboardOutcome::Failed
+            }
         }
-    }
+    } else {
+        ClipboardOutcome::Disabled
+    };
+
+    *state.last_capture.lock().unwrap() = Some(LastCapture {
+        path: full_path_str.clone(),
+        rgba: processed.rgba_pixels,
+        width: processed.width,
+        height: processed.height,
+    });
 
     // Save settings
     set_timestamp_options(app.clone(), data.timestamp_options).await?;
     set_image_format(app.clone(), data.image_format).await?;
 
-    // Show file in explorer
+    let confirm = confirm_capture_enabled(&app);
+    if let Some(toast) = toast_after_save(&full_path_str, &filename, clipboard, confirm) {
+        if let Err(e) = show_toast(&app, toast) {
+            println!("[LOG] toast failed: {}", e);
+        }
+    }
+
+    // Without the toast, show the file in Explorer as before.
     #[cfg(target_os = "windows")]
-    {
+    if opens_explorer_after_save(confirm) {
         let _ = std::process::Command::new("explorer")
-            .args(["/select,", &full_path.to_string_lossy()])
+            .args(["/select,", &full_path_str])
             .spawn();
     }
 
-    Ok(full_path.to_string_lossy().to_string())
+    Ok(full_path_str)
 }
 
 // Copy to clipboard only (without saving to disk)
@@ -860,10 +967,170 @@ async fn copy_to_clipboard_only(
 
     // Save timestamp options for next time
     set_timestamp_options(app.clone(), timestamp_options).await?;
-    set_image_format(app, image_format).await?;
+    set_image_format(app.clone(), image_format).await?;
 
     println!("[LOG] {} Screenshot copied to clipboard (no file saved)", Local::now().format("%H:%M:%S%.3f"));
+    if let Some(toast) = toast_after_copy(confirm_capture_enabled(&app)) {
+        if let Err(e) = show_toast(&app, toast) {
+            println!("[LOG] toast failed: {}", e);
+        }
+    }
     Ok(())
+}
+
+// ── Confirmation toast ──────────────────────────────────────────────────────
+
+/// Work area (physical pixels) and scale of the monitor holding the zone of
+/// the current capture, else of the primary monitor.
+fn toast_work_area<R: Runtime>(app: &AppHandle<R>) -> Option<(Rect, f64)> {
+    let zone_monitor = {
+        let state = app.state::<AppState>();
+        let bounds = state.selection_bounds.lock().unwrap().clone();
+        let desktop = *state.desktop_bounds.lock().unwrap();
+        let monitors = state.monitors.lock().unwrap();
+        match (bounds, desktop) {
+            (Some(b), Some(d)) => b
+                .to_image_rect(d.width, d.height)
+                .and_then(|crop| desktop::monitor_for_selection(&d, &monitors, crop)),
+            _ => None,
+        }
+    };
+    let all = app.available_monitors().unwrap_or_default();
+    let found = zone_monitor.and_then(|z| {
+        all.into_iter().find(|m| m.position().x == z.x && m.position().y == z.y)
+    });
+    let monitor = match found {
+        Some(m) => m,
+        None => app.primary_monitor().ok().flatten()?,
+    };
+    let area = monitor.work_area();
+    Some((
+        Rect::new(area.position.x, area.position.y, area.size.width, area.size.height),
+        monitor.scale_factor(),
+    ))
+}
+
+/// Size and place the toast window (height in CSS pixels).
+fn place_toast<R: Runtime>(window: &tauri::WebviewWindow<R>, area: (Rect, f64), height: f64) -> Result<(), String> {
+    let (work_area, scale) = area;
+    let size = ((TOAST_WIDTH * scale).round() as u32, (height * scale).round() as u32);
+    let (x, y) = toast_position(work_area, size);
+    place_window(window, Rect::new(x, y, size.0, size.1))?;
+    // Moving to a monitor with another DPI rescales the window: place it again.
+    place_window(window, Rect::new(x, y, size.0, size.1))
+}
+
+/// Show (or update) the toast at the corner of the zone's monitor. It never
+/// takes the focus and stays out of the taskbar.
+fn show_toast<R: Runtime>(app: &AppHandle<R>, info: ToastInfo) -> Result<(), String> {
+    let area = toast_work_area(app);
+    {
+        let state = app.state::<AppState>();
+        *state.toast.lock().unwrap() = Some(info.clone());
+        *state.toast_area.lock().unwrap() = area;
+    }
+    if app.get_webview_window("toast").is_some() {
+        // The page refits itself (fit_toast) after the update.
+        return app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string());
+    }
+    WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("toast.html".into()))
+        .title("Smart PrtScr")
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .focused(false)
+        .inner_size(TOAST_WIDTH, 150.0)
+        // Created off-screen, then moved into place once its height is known.
+        .position(-32000.0, -32000.0)
+        .build()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+async fn get_toast(state: State<'_, AppState>) -> Result<Option<ToastInfo>, String> {
+    Ok(state.toast.lock().unwrap().clone())
+}
+
+/// Called by the toast page once laid out, with its height in CSS pixels.
+#[tauri::command]
+async fn fit_toast(app: AppHandle, state: State<'_, AppState>, height: f64) -> Result<(), String> {
+    let area = *state.toast_area.lock().unwrap();
+    let area = match area {
+        Some(a) => a,
+        None => return Ok(()),
+    };
+    if let Some(window) = app.get_webview_window("toast") {
+        place_toast(&window, area, height.clamp(60.0, 400.0))?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+async fn close_toast(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    *state.toast.lock().unwrap() = None;
+    if let Some(window) = app.get_webview_window("toast") {
+        window.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn last_capture_path(state: &State<'_, AppState>) -> Result<String, String> {
+    state
+        .last_capture
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|c| c.path.clone())
+        .ok_or_else(|| "Aucune capture enregistrée".to_string())
+}
+
+/// "Ouvrir": the last saved capture, in the default image viewer.
+#[tauri::command]
+async fn open_last_capture(state: State<'_, AppState>) -> Result<(), String> {
+    let path = last_capture_path(&state)?;
+    #[cfg(target_os = "windows")]
+    std::process::Command::new("explorer").arg(&path).spawn().map_err(|e| e.to_string())?;
+    #[cfg(not(target_os = "windows"))]
+    let _ = path;
+    Ok(())
+}
+
+/// "Afficher dans le dossier": Explorer with the last capture selected.
+#[tauri::command]
+async fn show_last_capture_in_folder(state: State<'_, AppState>) -> Result<(), String> {
+    let path = last_capture_path(&state)?;
+    #[cfg(target_os = "windows")]
+    std::process::Command::new("explorer")
+        .args(["/select,", &path])
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    #[cfg(not(target_os = "windows"))]
+    let _ = path;
+    Ok(())
+}
+
+/// "Réessayer la copie": copy the last saved capture again. On success the
+/// toast becomes the success toast.
+#[tauri::command]
+async fn retry_clipboard_copy(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let (pixels, width, height, path) = {
+        let last = state.last_capture.lock().unwrap();
+        let c = last.as_ref().ok_or("Aucune capture enregistrée")?;
+        (c.rgba.clone(), c.width, c.height, c.path.clone())
+    };
+    copy_rgba_to_clipboard(pixels, width, height)
+        .map_err(|_| "Le presse-papiers est toujours occupé. Réessayez dans un instant.".to_string())?;
+    let filename = PathBuf::from(&path)
+        .file_name()
+        .map(|f| f.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let info = ToastInfo { kind: "saved".to_string(), path: Some(path), filename: Some(filename), copied: true };
+    *state.toast.lock().unwrap() = Some(info.clone());
+    app.emit_to("toast", "toast-update", info).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1218,6 +1485,14 @@ pub fn run() {
             get_app_info,
             open_link,
             capture_from_settings,
+            get_confirm_capture,
+            set_confirm_capture,
+            get_toast,
+            fit_toast,
+            close_toast,
+            open_last_capture,
+            show_last_capture_in_folder,
+            retry_clipboard_copy,
             get_save_path,
             set_save_path,
             reset_save_path,
@@ -1422,6 +1697,43 @@ mod tests {
         assert_eq!(normalize_theme(Some("light")), "light");
         assert_eq!(normalize_theme(Some("dark")), "dark");
         assert_eq!(normalize_theme(Some("auto")), "auto");
+    }
+
+    #[test]
+    fn a_saved_capture_is_confirmed_when_the_setting_is_on() {
+        let toast = toast_after_save("C:\\shots\\a.png", "a.png", ClipboardOutcome::Copied, true).unwrap();
+        assert_eq!((toast.kind.as_str(), toast.copied), ("saved", true));
+        assert_eq!(toast.path.as_deref(), Some("C:\\shots\\a.png"));
+        assert_eq!(toast.filename.as_deref(), Some("a.png"));
+        let toast = toast_after_save("C:\\shots\\a.png", "a.png", ClipboardOutcome::Disabled, true).unwrap();
+        assert_eq!((toast.kind.as_str(), toast.copied), ("saved", false));
+    }
+
+    #[test]
+    fn no_toast_when_the_setting_is_off_but_clipboard_errors_are_always_shown() {
+        assert!(toast_after_save("a.png", "a.png", ClipboardOutcome::Copied, false).is_none());
+        let toast = toast_after_save("a.png", "a.png", ClipboardOutcome::Failed, false).unwrap();
+        assert_eq!(toast.kind, "clipboard-error");
+        assert_eq!(toast_after_save("a.png", "a.png", ClipboardOutcome::Failed, true).unwrap().kind, "clipboard-error");
+    }
+
+    #[test]
+    fn explorer_opens_after_saving_only_when_there_is_no_toast() {
+        assert!(!opens_explorer_after_save(true));
+        assert!(opens_explorer_after_save(false));
+    }
+
+    #[test]
+    fn a_copy_without_saving_is_confirmed_when_the_setting_is_on() {
+        assert_eq!(toast_after_copy(true).map(|t| t.kind), Some("copied".to_string()));
+        assert!(toast_after_copy(false).is_none());
+    }
+
+    #[test]
+    fn the_toast_sits_in_the_bottom_right_corner_of_the_work_area() {
+        // Secondary monitor left of the primary, taskbar 48 px at the bottom.
+        let work_area = Rect::new(-1920, 0, 1920, 1032);
+        assert_eq!(toast_position(work_area, (500, 140)), (-500, 892));
     }
 
     #[test]
