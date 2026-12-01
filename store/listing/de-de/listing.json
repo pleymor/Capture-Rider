@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "Druck drücken, Bereich aufziehen, fertig: Ihr Screenshot wird gespeichert, mit Zeitstempel versehen und kopiert. Live-Vorschau des Zeitstempels, mehrere Monitore, im Infobereich. Oberfläche in 20 Sprachen.",
+  "description": [
+    "Capture Rider (früher Smart PrtScr) ist ein schlankes Screenshot-Tool für Windows: Druck drücken, Bereich aufziehen, und Ihre Aufnahme wird gespeichert, mit Zeitstempel versehen und in die Zwischenablage kopiert.",
+    "",
+    "Ziehen Sie auf einem beliebigen Bildschirm einen Bereich auf: Nur die Umgebung wird abgedunkelt, der Bereich behält seine echten Farben. Ein Badge zeigt seine Größe in Pixeln, mit Ziehpunkten passen Sie ihn an. Ein einfacher Klick wählt den ganzen Bildschirm.",
+    "",
+    "Die Aktionsleiste sitzt direkt neben dem Bereich: Speichern (Eingabe), Kopieren (Strg+C) oder Abbrechen (Esc). In den Aufnahmeoptionen legen Sie Dateiname, Format (PNG oder JPEG), Ordner und Zeitstempel dieser Aufnahme fest, mit Live-Vorschau auf dem Bereich.",
+    "",
+    "Zeitstempel: Datum und Uhrzeit in einem Banner (dunkel oder hell) oder im Bild, oben oder unten, links, mittig oder rechts ausgerichtet, in Größe und Farbe Ihrer Wahl. Die Vorschau zeigt ihn genau dort, wo er gespeichert wird.",
+    "",
+    "Nach dem Speichern bietet eine kleine Benachrichtigung in der Bildschirmecke Öffnen und Im Ordner anzeigen. Sie lässt sich ausschalten.",
+    "",
+    "Mehrere Monitore: Die Auswahl deckt alle angeschlossenen Bildschirme ab, bei jeder Anordnung und Skalierung, und ein Bereich kann sich über mehrere Bildschirme erstrecken.",
+    "",
+    "Capture Rider wartet unauffällig im Infobereich: Klick auf das Symbol für eine Aufnahme, Rechtsklick für das Menü. Es kann mit Windows starten und die Taste Druck für sich reservieren (Windows-Neustart erforderlich). Win+Umschalt+Druck funktioniert auch in Vollbildspielen.",
+    "",
+    "Einstellungsseiten Allgemein, Speichern, Zeitstempel und Info, mit Design Hell, Dunkel oder Auto (folgt Windows).",
+    "",
+    "Datenschutz: kein Konto, keine Telemetrie; Ihre Aufnahmen bleiben auf Ihrem PC.",
+    "",
+    "Oberfläche in 20 Sprachen, darunter Deutsch, Englisch, Französisch, Spanisch, Portugiesisch, Chinesisch, Japanisch und Arabisch. Sie folgt der Anzeigesprache von Windows oder der in den Einstellungen gewählten Sprache."
+  ],
+  "features": [
+    "Bereich auf jedem Bildschirm aufziehen: Nur die Umgebung wird abgedunkelt",
+    "Größen-Badge in Pixeln und Ziehpunkte zum Anpassen des Bereichs",
+    "Aktionsleiste am Bereich: Speichern (Eingabe), Kopieren (Strg+C), Abbrechen (Esc)",
+    "Optionen pro Aufnahme: Dateiname, PNG oder JPEG, Ordner, Zeitstempel",
+    "Echtzeit-Vorschau des Zeitstempels, genau wie gespeichert",
+    "Zeitstempel als Banner (dunkel oder hell) oder im Bild: Position, Größe, Farbe, Ausrichtung",
+    "Bei jedem Speichern in die Zwischenablage kopieren (abschaltbar)",
+    "Bestätigung mit Öffnen und Im Ordner anzeigen",
+    "Mehrere Monitore, auch ein Bereich über mehrere Bildschirme",
+    "Symbol im Infobereich: Klick für eine Aufnahme, Rechtsklick für das Menü",
+    "Mit Windows starten (optional)",
+    "Taste Druck für Capture Rider reservieren (optional)",
+    "Win+Umschalt+Druck funktioniert auch in Vollbildspielen",
+    "Design Hell, Dunkel oder Auto",
+    "Kein Konto, keine Telemetrie",
+    "Oberfläche in 20 Sprachen"
+  ],
+  "keywords": [
+    "Screenshot",
+    "Bildschirmfoto",
+    "Zeitstempel",
+    "Druck-Taste",
+    "mehrere Monitore",
+    "Zwischenablage",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Aufziehen. Sitzt. Nur die Umgebung dunkelt ab, ein Badge zeigt die Größe, Ziehpunkte justieren nach.",
+    "Direkt anpassen. Name, Format, Ordner und Zeitstempel dieser Aufnahme, live in der Vorschau.",
+    "Mit Zeitstempel. Fall erledigt. Datum und Uhrzeit als Banner im gespeicherten Bild. Ihre Farben, Ihre Größe.",
+    "Gespeichert. Und jetzt? Ein kleiner Hinweis in der Ecke: Öffnen oder Im Ordner anzeigen.",
+    "Zwei Bildschirme? Ein Bereich. Aufnehmen auf jedem Monitor oder quer über mehrere.",
+    "Wohnt im Infobereich. Klick für eine Aufnahme, Rechtsklick für das Menü. Startet auf Wunsch mit Windows.",
+    "Hell, dunkel oder auto. Ein Look in Pflaume und Kobalt, der Windows folgt, oder Ihrer Laune."
+  ],
+  "trailerTitle": "Capture Rider in 30 Sekunden"
+}

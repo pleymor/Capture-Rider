@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "Appuyez sur Impr écran, tracez une zone, c'est fait : votre capture est enregistrée, horodatée et copiée. Aperçu de l'horodatage en direct, multi-écrans, dans la zone de notification.",
+  "description": [
+    "Capture Rider (anciennement Smart PrtScr) est un outil de capture d'écran léger pour Windows : appuyez sur Impr écran, tracez une zone, et votre capture est enregistrée, horodatée et copiée dans le presse-papiers.",
+    "",
+    "Tracez une zone sur n'importe quel écran : seul l'extérieur s'assombrit, la zone garde ses vraies couleurs. Un badge affiche sa taille en pixels et des poignées permettent de l'ajuster. Un simple clic sélectionne l'écran entier.",
+    "",
+    "La barre d'actions se place juste à côté de la zone : Enregistrer (Entrée), Copier (Ctrl+C) ou Annuler (Échap). Le panneau Options règle le nom du fichier, le format (PNG ou JPEG), le dossier et l'horodatage de cette capture, avec un aperçu en direct sur la zone.",
+    "",
+    "Horodatage : la date et l'heure dans un bandeau (sombre ou clair) ou sur l'image, en haut ou en bas, alignées à gauche, au centre ou à droite, avec la taille et la couleur de votre choix. L'aperçu les montre là où elles seront enregistrées.",
+    "",
+    "Après un enregistrement, une petite notification dans le coin de l'écran propose Ouvrir et Afficher dans le dossier. Elle peut être désactivée.",
+    "",
+    "Multi-écrans : la sélection couvre tous les écrans branchés, quelle que soit leur disposition ou leur mise à l'échelle, et une zone peut s'étendre sur plusieurs écrans.",
+    "",
+    "Capture Rider se fait discret dans la zone de notification : un clic sur son icône lance une capture, un clic droit ouvre le menu. Il peut se lancer au démarrage de Windows et se réserver la touche Impr écran (redémarrage de Windows requis). Win+Maj+Impr écran fonctionne aussi dans les jeux en plein écran.",
+    "",
+    "Réglages : Général, Enregistrement, Horodatage et À propos, avec un thème clair, sombre ou automatique (qui suit Windows).",
+    "",
+    "Confidentialité : sans compte, sans télémétrie ; vos captures restent sur votre PC.",
+    "",
+    "Interface en 20 langues, dont le français, l'anglais, l'espagnol, l'allemand, le portugais, le chinois, le japonais et l'arabe. Elle suit la langue d'affichage de Windows, ou celle choisie dans les réglages."
+  ],
+  "features": [
+    "Tracez une zone sur n'importe quel écran : seul l'extérieur s'assombrit",
+    "Badge de taille en pixels et poignées pour ajuster la zone",
+    "Barre d'actions près de la zone : Enregistrer (Entrée), Copier (Ctrl+C), Annuler (Échap)",
+    "Options de la capture : nom du fichier, PNG ou JPEG, dossier, horodatage",
+    "Aperçu de l'horodatage en temps réel, tel qu'il sera enregistré",
+    "Horodatage en bandeau (sombre ou clair) ou sur l'image : position, taille, couleur, alignement",
+    "Copie dans le presse-papiers à chaque enregistrement (désactivable)",
+    "Notification de confirmation avec Ouvrir et Afficher dans le dossier",
+    "Multi-écrans, y compris une zone à cheval sur plusieurs écrans",
+    "Zone de notification : clic pour capturer, clic droit pour le menu",
+    "Lancement au démarrage de Windows (en option)",
+    "Touche Impr écran réservée à Capture Rider (en option)",
+    "Win+Maj+Impr écran fonctionne aussi dans les jeux en plein écran",
+    "Thème clair, sombre ou automatique",
+    "Sans compte, sans télémétrie",
+    "Interface en 20 langues"
+  ],
+  "keywords": [
+    "capture d'écran",
+    "impr écran",
+    "horodatage",
+    "multi-écrans",
+    "screenshot",
+    "presse-papiers",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Tracez. C'est dans la boîte. Seul l'extérieur s'assombrit, un badge donne la taille, les poignées ajustent.",
+    "Réglez sur place. Nom, format, dossier et horodatage de cette capture, en aperçu direct.",
+    "Horodaté. Affaire classée. La date et l'heure en bandeau sur l'image. Vos couleurs, votre taille.",
+    "Enregistrée. Et ensuite ? Une petite notification dans le coin : Ouvrir, ou Afficher dans le dossier.",
+    "Deux écrans ? Une zone. Capturez sur n'importe quel écran, ou à cheval sur plusieurs.",
+    "Discret, mais toujours là. Clic pour capturer, clic droit pour le menu. Lancement avec Windows en option.",
+    "Clair, sombre ou auto. Un look prune et cobalt qui suit Windows, ou votre humeur."
+  ],
+  "trailerTitle": "Capture Rider en 30 secondes"
+}

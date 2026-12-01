@@ -1,0 +1,26 @@
+{
+  "$comment": "Store listing as code. Languages come from src/i18n/languages.json (\"store\") and must match <Resource> in src-tauri/AppxManifest.xml. Media paths are relative to store/listing/<lang>/media/; a language without its own file uses the one of the fallback language. Read by scripts/store/store-submit.js.",
+  "fallbackLanguage": "en-us",
+  "friendlyNamePrefix": "capture-rider-ci",
+  "media": {
+    "screenshots": [
+      "screenshots/01-zone-light.png",
+      "screenshots/02-options-light.png",
+      "screenshots/03-timestamp-dark.png",
+      "screenshots/04-toast-light.png",
+      "screenshots/05-multimon-dark.png",
+      "screenshots/06-tray-light.png",
+      "screenshots/07-themes-dark.png"
+    ],
+    "images": [
+      { "imageType": "StoreLogoSquare", "file": "logos/box-art-1x1-2160x2160.png" },
+      { "imageType": "StoreLogo9x16", "file": "logos/poster-art-2x3-1440x2160.png" },
+      { "imageType": "Icon", "file": "logos/app-tile-icon-1x1-300x300.png" },
+      { "imageType": "PromotionalArt16x9", "file": "hero/super-hero-art-16x9-3840x2160.png" }
+    ],
+    "trailer": {
+      "video": "trailer/trailer.mp4",
+      "thumbnail": "trailer/thumbnail.png"
+    }
+  }
+}

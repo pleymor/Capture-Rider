@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "Prima PrtScn, desenhe uma zona e pronto: a sua captura de ecrã fica guardada, com carimbo de data/hora e copiada. Pré-visualização do carimbo em direto, vários monitores, na área de notificação. Interface em 20 idiomas.",
+  "description": [
+    "O Capture Rider (anteriormente Smart PrtScr) é uma ferramenta leve de capturas de ecrã para Windows: prima PrtScn, desenhe uma zona e a sua captura é guardada com carimbo de data/hora e copiada para a área de transferência.",
+    "",
+    "Desenhe uma zona em qualquer ecrã: só o exterior escurece, por isso a zona mantém as suas cores reais. Um indicador mostra o tamanho em píxeis e as pegas permitem ajustá-la. Um único clique seleciona o ecrã inteiro.",
+    "",
+    "A barra de ações fica mesmo ao lado da zona: Guardar (Enter), Copiar (Ctrl+C) ou Cancelar (Esc). O painel Opções da captura define o nome do ficheiro, o formato (PNG ou JPEG), a pasta e o carimbo de data/hora desta captura, com pré-visualização em direto na zona.",
+    "",
+    "Carimbo de data/hora: a data e a hora numa faixa (escura ou clara) ou sobre a imagem, em cima ou em baixo, alinhadas à esquerda, ao centro ou à direita, com o tamanho e a cor que escolher. A pré-visualização mostra-o exatamente onde será guardado.",
+    "",
+    "Depois de guardar, uma pequena notificação no canto do ecrã oferece Abrir e Mostrar na pasta. Pode ser desativada.",
+    "",
+    "Vários monitores: a seleção abrange todos os ecrãs ligados, com qualquer disposição ou escala, e uma zona pode estender-se por vários ecrãs.",
+    "",
+    "O Capture Rider fica discretamente na área de notificação: clique no ícone para capturar e clique direito para o menu. Pode iniciar com o Windows e reservar para si a tecla PrtScn (é necessário reiniciar o Windows). Win+Shift+PrtScn também funciona em jogos em ecrã inteiro.",
+    "",
+    "Páginas de definições Geral, Guardar, Carimbo de data/hora e Acerca de, com tema Claro, Escuro ou Auto (segue o Windows).",
+    "",
+    "Privacidade: sem conta, sem telemetria; as suas capturas ficam no seu PC.",
+    "",
+    "Interface em 20 idiomas, incluindo português, inglês, francês, espanhol, alemão, chinês, japonês e árabe. Segue o idioma de apresentação do Windows, ou o que escolher nas Definições."
+  ],
+  "features": [
+    "Desenhe uma zona em qualquer ecrã: só o exterior escurece",
+    "Indicador do tamanho em píxeis e pegas para ajustar a zona",
+    "Barra de ações junto à zona: Guardar (Enter), Copiar (Ctrl+C), Cancelar (Esc)",
+    "Opções por captura: nome do ficheiro, PNG ou JPEG, pasta, carimbo de data/hora",
+    "Pré-visualização do carimbo de data/hora em tempo real, tal como será guardado",
+    "Carimbo em faixa (escura ou clara) ou sobre a imagem: posição, tamanho, cor, alinhamento",
+    "Cópia para a área de transferência sempre que guarda (desativável)",
+    "Confirmação com Abrir e Mostrar na pasta",
+    "Vários monitores, incluindo uma zona que abrange vários ecrãs",
+    "Ícone da área de notificação: clique para capturar, clique direito para o menu",
+    "Iniciar com o Windows (opcional)",
+    "Tecla PrtScn reservada para o Capture Rider (opcional)",
+    "Win+Shift+PrtScn também funciona em jogos em ecrã inteiro",
+    "Tema Claro, Escuro ou Auto",
+    "Sem conta, sem telemetria",
+    "Interface em 20 idiomas"
+  ],
+  "keywords": [
+    "captura de ecrã",
+    "screenshot",
+    "carimbo de data/hora",
+    "print screen",
+    "vários monitores",
+    "área de transferência",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Desenhe. Em cheio. Só o exterior escurece, um indicador mostra o tamanho, as pegas afinam.",
+    "Ajuste na hora. Nome, formato, pasta e carimbo de data/hora desta captura, em pré-visualização direta.",
+    "Com data e hora. Caso encerrado. A data e a hora numa faixa na imagem guardada. As suas cores, o seu tamanho.",
+    "Guardada. E agora? Um pequeno aviso no canto: Abrir, ou Mostrar na pasta.",
+    "Dois ecrãs? Uma zona. Capture em qualquer monitor, ou de uma ponta à outra de vários.",
+    "Vive na área de notificação. Clique para capturar, clique direito para o menu. Inicia com o Windows, se quiser.",
+    "Claro, escuro ou auto. Um visual ameixa e cobalto que segue o Windows, ou o seu humor."
+  ],
+  "trailerTitle": "Capture Rider em 30 segundos"
+}

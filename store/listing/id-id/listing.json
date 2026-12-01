@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "Tekan PrtScn, gambar area, selesai: tangkapan layar Anda tersimpan, diberi stempel waktu, dan disalin. Pratinjau stempel waktu langsung, multi-monitor, di area pemberitahuan. Antarmuka dalam 20 bahasa.",
+  "description": [
+    "Capture Rider (sebelumnya Smart PrtScr) adalah alat tangkapan layar yang ringan untuk Windows: tekan PrtScn, gambar area, lalu tangkapan Anda tersimpan, diberi stempel waktu, dan disalin ke papan klip.",
+    "",
+    "Gambar area di layar mana pun: hanya bagian luar yang diredupkan, sehingga area tetap berwarna asli. Lencana menampilkan ukurannya dalam piksel, dan pegangan memungkinkan Anda menyesuaikannya. Satu klik memilih seluruh layar.",
+    "",
+    "Bilah tindakan berada tepat di samping area: Simpan (Enter), Salin (Ctrl+C), atau Batal (Esc). Panel Opsi tangkapan mengatur nama file, format (PNG atau JPEG), folder, dan stempel waktu tangkapan ini, dengan pratinjau langsung di area.",
+    "",
+    "Stempel waktu: tanggal dan jam dalam banner (gelap atau terang) atau di atas gambar, di bagian atas atau bawah, rata kiri, tengah, atau kanan, dengan ukuran dan warna pilihan Anda. Pratinjau menampilkannya tepat di tempat ia akan disimpan.",
+    "",
+    "Setelah menyimpan, notifikasi kecil di sudut layar menawarkan Buka dan Tampilkan di folder. Notifikasi ini dapat dimatikan.",
+    "",
+    "Multi-monitor: pilihan mencakup semua layar yang terhubung, dengan susunan atau skala apa pun, dan satu area dapat membentang di beberapa layar.",
+    "",
+    "Capture Rider menunggu dengan tenang di area pemberitahuan: klik ikonnya untuk menangkap, klik kanan untuk menu. Aplikasi ini dapat dimulai bersama Windows dan mengkhususkan tombol PrtScn untuk dirinya (Windows perlu dimulai ulang). Win+Shift+PrtScn juga berfungsi di game layar penuh.",
+    "",
+    "Halaman pengaturan Umum, Penyimpanan, Stempel waktu, dan Tentang, dengan tema Terang, Gelap, atau Otomatis (mengikuti Windows).",
+    "",
+    "Privasi: tanpa akun, tanpa telemetri; tangkapan Anda tetap di PC Anda.",
+    "",
+    "Antarmuka dalam 20 bahasa, termasuk bahasa Indonesia, Inggris, Prancis, Spanyol, Jerman, Portugis, Tionghoa, Jepang, dan Arab. Mengikuti bahasa tampilan Windows, atau bahasa yang Anda pilih di Pengaturan."
+  ],
+  "features": [
+    "Gambar area di layar mana pun: hanya bagian luar yang diredupkan",
+    "Lencana ukuran dalam piksel dan pegangan untuk menyesuaikan area",
+    "Bilah tindakan di samping area: Simpan (Enter), Salin (Ctrl+C), Batal (Esc)",
+    "Opsi per tangkapan: nama file, PNG atau JPEG, folder, stempel waktu",
+    "Pratinjau stempel waktu real-time, persis seperti saat disimpan",
+    "Stempel waktu dalam banner (gelap atau terang) atau di atas gambar: posisi, ukuran, warna, perataan",
+    "Salin ke papan klip setiap kali menyimpan (dapat dimatikan)",
+    "Konfirmasi dengan Buka dan Tampilkan di folder",
+    "Multi-monitor, termasuk satu area yang melintasi beberapa layar",
+    "Ikon area pemberitahuan: klik untuk menangkap, klik kanan untuk menu",
+    "Mulai bersama Windows (opsional)",
+    "Tombol PrtScn dikhususkan untuk Capture Rider (opsional)",
+    "Win+Shift+PrtScn juga berfungsi di game layar penuh",
+    "Tema Terang, Gelap, atau Otomatis",
+    "Tanpa akun, tanpa telemetri",
+    "Antarmuka dalam 20 bahasa"
+  ],
+  "keywords": [
+    "tangkapan layar",
+    "screenshot",
+    "stempel waktu",
+    "print screen",
+    "multi monitor",
+    "papan klip",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Gambar. Tepat sasaran. Hanya bagian luar yang meredup, lencana menunjukkan ukuran, pegangan menyempurnakan.",
+    "Atur di tempat. Nama, format, folder, dan stempel waktu tangkapan ini, dengan pratinjau langsung.",
+    "Berstempel waktu. Kasus ditutup. Tanggal dan jam dalam banner di gambar yang disimpan. Warna Anda, ukuran Anda.",
+    "Tersimpan. Lalu apa? Notifikasi kecil di sudut: Buka, atau Tampilkan di folder.",
+    "Dua layar? Satu area. Tangkap di monitor mana pun, atau melintasi beberapa sekaligus.",
+    "Tinggal di area pemberitahuan. Klik untuk menangkap, klik kanan untuk menu. Bisa dimulai bersama Windows.",
+    "Terang, gelap, atau otomatis. Tampilan plum dan kobalt yang mengikuti Windows, atau suasana hati Anda."
+  ],
+  "trailerTitle": "Capture Rider dalam 30 detik"
+}

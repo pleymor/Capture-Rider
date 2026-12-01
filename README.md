@@ -185,12 +185,20 @@ GitHub > **Actions** > **Bump & Release** > **Run workflow**, choose `patch`, `m
 3. pushes the tag and creates the GitHub release with generated notes and three assets:
    `capture-rider-portable-X.Y.Z-win-x64.exe`, `capture-rider-X.Y.Z-win-x64-setup.exe`,
    `capture-rider-X.Y.Z-win-x64.msix`;
-4. submits the MSIX to the Microsoft Store (`publish-store.ps1`, msstore CLI). This step is
+4. submits the MSIX **and the Store listing** of the 20 languages to the Microsoft Store
+   through the submission API (`scripts/store/store-submit.js`): texts, screenshots with
+   captions, logos, super hero art, trailers and certification notes from `store/listing/`
+   (see [store/listing/README.md](store/listing/README.md)), "What's new" from the release
+   notes; it commits the submission and polls it until certification. This step is
    non-blocking: if it fails the release stays published and the submission is retried below.
 
-Certification then follows in [Partner Center](https://partner.microsoft.com/dashboard).
-The listing (description, screenshots, release notes) is
-kept from the previous submission; edit it in Partner Center when needed.
+Certification then follows in [Partner Center](https://partner.microsoft.com/dashboard); no
+Partner Center step is needed. Edit the listing in `store/listing/`, not in Partner Center: a
+submission changed in Partner Center can no longer be committed through the API.
+
+Package only (the listing stays as it is in the Store, `publish-store.ps1` with the msstore
+CLI): uncheck `update_listing` when running the workflow, or set the repository variable
+`STORE_UPDATE_LISTING` to `false` for every run.
 
 ### Other workflows
 
@@ -198,6 +206,9 @@ kept from the previous submission; edit it in Partner Center when needed.
   tag (`gh workflow run store-publish.yml -f tag=v2.0.4`) to resubmit the MSIX of an existing
   release. It also runs when a release is published by a person; releases created by the
   workflows themselves (GITHUB_TOKEN) do not trigger it, so nothing is submitted twice.
+  Inputs: `update_listing` (default on) and `replace_pending`, which lets it delete a pending
+  draft that the pipeline did not create (the run stops and says so otherwise; a submission
+  already in certification is never deleted: wait for it, then rerun).
 - **Release** (`.github/workflows/release.yml`): pushing a `vX.Y.Z` tag by hand builds the same
   assets and creates the GitHub release, without Store submission (run Publish to Microsoft Store after).
 
@@ -213,6 +224,7 @@ stop at their first step when `STORE_APP_ID` is missing.
 | `MICROSOFT_STORE_CLIENT_ID` | Secret | Application (client) ID of the Entra app added to Partner Center with the Manager role | same page, the app's Client ID |
 | `MICROSOFT_STORE_CLIENT_SECRET` | Secret | A client secret (key) of that Entra app | Partner Center > that app > Add new key, or Entra admin center > App registrations > the app > Certificates & secrets |
 | `STORE_SELLER_ID` | Variable, optional | Partner Center seller ID; defaults to `92945690` (PDF Rider's) | Partner Center > Account settings > Legal info > Developer > Seller ID |
+| `STORE_UPDATE_LISTING` | Variable, optional | `false` to submit the package only, never the listing | |
 
 The secret names are the ones PDF Rider uses. Both apps' MSIX identity has the same publisher
 (`Publisher="CN=B79D1225-9D8B-4940-8036-D7FDBD5EA2D3"`, `PublisherDisplayName` Pleymor), so they
@@ -231,7 +243,10 @@ Prerequisites: [Windows SDK](https://developer.microsoft.com/windows/downloads/w
 .\build-msix.ps1 -SkipBuild -Version 2.0.4    # package an existing build
 # Output: msix-output\CaptureRider_2.0.4.0_x64.msix
 
-# Manual submission fallback (after `winget install "Microsoft Store Developer CLI"` and `msstore reconfigure`)
+# Check the Store listing offline (limits, image sizes, payload, zip): no network
+node scripts/store/store-submit.js --dry-run --msix .\msix-output\CaptureRider_2.0.4.0_x64.msix --release-notes notes.md --out out
+
+# Manual submission fallback, package only (after `winget install "Microsoft Store Developer CLI"` and `msstore reconfigure`)
 .\publish-store.ps1 -MsixPath .\msix-output\CaptureRider_2.0.4.0_x64.msix -AppId <Store ID> [-DryRun]
 ```
 

@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "PrtScn'ye basın, bir alan çizin, bitti: ekran görüntünüz kaydedilir, zaman damgası eklenir ve kopyalanır. Canlı zaman damgası önizlemesi, çoklu monitör, bildirim alanında. 20 dilde arayüz.",
+  "description": [
+    "Capture Rider (eski adıyla Smart PrtScr), Windows için hafif bir ekran görüntüsü aracıdır: PrtScn'ye basın, bir alan çizin; yakalamanız kaydedilir, zaman damgası eklenir ve panoya kopyalanır.",
+    "",
+    "Herhangi bir ekranda bir alan çizin: yalnızca dışı karartılır, böylece alan gerçek renklerini korur. Bir rozet boyutunu piksel olarak gösterir, tutamaçlarla ayarlayabilirsiniz. Tek bir tıklama tüm ekranı seçer.",
+    "",
+    "Eylem çubuğu alanın hemen yanında durur: Kaydet (Enter), Kopyala (Ctrl+C) veya İptal (Esc). Yakalama seçenekleri panelinde bu yakalamanın dosya adını, biçimini (PNG veya JPEG), klasörünü ve zaman damgasını, alan üzerinde canlı önizlemeyle ayarlarsınız.",
+    "",
+    "Zaman damgası: tarih ve saat bir şeritte (koyu veya açık) ya da görüntünün üzerinde, üstte veya altta, sola, ortaya veya sağa hizalı, seçtiğiniz boyut ve renkte. Önizleme onu tam olarak kaydedileceği yerde gösterir.",
+    "",
+    "Kaydettikten sonra ekranın köşesindeki küçük bir bildirim Aç ve Klasörde göster seçeneklerini sunar. Bu bildirim kapatılabilir.",
+    "",
+    "Çoklu monitör: seçim, düzeni veya ölçeklendirmesi ne olursa olsun bağlı tüm ekranları kapsar ve bir alan birden fazla ekrana yayılabilir.",
+    "",
+    "Capture Rider bildirim alanında sessizce bekler: yakalamak için simgesine tıklayın, menü için sağ tıklayın. Windows ile başlayabilir ve PrtScn tuşunu kendine ayırabilir (Windows'un yeniden başlatılması gerekir). Win+Shift+PrtScn tam ekran oyunlarda da çalışır.",
+    "",
+    "Genel, Kaydetme, Zaman damgası ve Hakkında ayar sayfaları; Açık, Koyu veya Otomatik tema (Windows'u izler).",
+    "",
+    "Gizlilik: hesap yok, telemetri yok; yakalamalarınız bilgisayarınızda kalır.",
+    "",
+    "Türkçe, İngilizce, Fransızca, İspanyolca, Almanca, Portekizce, Çince, Japonca ve Arapça dahil 20 dilde arayüz. Windows'un görüntüleme dilini veya Ayarlar'da seçtiğiniz dili izler."
+  ],
+  "features": [
+    "Herhangi bir ekranda alan çizin: yalnızca dışı kararır",
+    "Piksel cinsinden boyut rozeti ve alanı ayarlamak için tutamaçlar",
+    "Alanın yanında eylem çubuğu: Kaydet (Enter), Kopyala (Ctrl+C), İptal (Esc)",
+    "Yakalama başına seçenekler: dosya adı, PNG veya JPEG, klasör, zaman damgası",
+    "Gerçek zamanlı zaman damgası önizlemesi, tam kaydedileceği gibi",
+    "Şeritte (koyu veya açık) ya da görüntü üzerinde zaman damgası: konum, boyut, renk, hizalama",
+    "Her kaydetmede panoya kopyalama (kapatılabilir)",
+    "Aç ve Klasörde göster seçenekli onay bildirimi",
+    "Çoklu monitör, birden fazla ekrana yayılan alan dahil",
+    "Bildirim alanı simgesi: yakalamak için tıklayın, menü için sağ tıklayın",
+    "Windows ile başlat (isteğe bağlı)",
+    "PrtScn tuşunu Capture Rider'a ayırma (isteğe bağlı)",
+    "Win+Shift+PrtScn tam ekran oyunlarda da çalışır",
+    "Açık, Koyu veya Otomatik tema",
+    "Hesap yok, telemetri yok",
+    "20 dilde arayüz"
+  ],
+  "keywords": [
+    "ekran görüntüsü",
+    "ekran yakalama",
+    "zaman damgası",
+    "print screen",
+    "çoklu monitör",
+    "pano",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Çiz. Tam isabet. Yalnızca dışı kararır, rozet boyutu gösterir, tutamaçlar ince ayar yapar.",
+    "Anında ayarla. Bu yakalamanın adı, biçimi, klasörü ve zaman damgası, canlı önizlemeyle.",
+    "Zaman damgalı. Dava kapandı. Kaydedilen görüntüde şeritte tarih ve saat. Sizin renkleriniz, sizin boyutunuz.",
+    "Kaydedildi. Şimdi ne olacak? Köşede küçük bir bildirim: Aç veya Klasörde göster.",
+    "İki ekran mı? Tek alan. İstediğiniz monitörde ya da birkaçının üzerinden yakalayın.",
+    "Bildirim alanında yaşar. Yakalamak için tıklayın, menü için sağ tıklayın. İsterseniz Windows ile başlar.",
+    "Açık, koyu veya otomatik. Windows'u ya da ruh halinizi izleyen erik ve kobalt tonlarında bir görünüm."
+  ],
+  "trailerTitle": "30 saniyede Capture Rider"
+}
