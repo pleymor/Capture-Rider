@@ -43,5 +43,58 @@
     return { x: m.x, y: m.y, width: m.width, height: m.height };
   }
 
-  return { monitorsToCss, monitorAt, primaryMonitor, fullMonitorSelection };
+  // Monitor holding the centre of the zone (primary if the centre is in a gap).
+  function monitorForZone(monitors, zone) {
+    return monitorAt(monitors, zone.x + zone.width / 2, zone.y + zone.height / 2) || primaryMonitor(monitors);
+  }
+
+  const MARGIN = 12;
+  const GAP = 12;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const clampX = (x, w, area) => clamp(x, area.x + MARGIN, area.x + area.width - MARGIN - w);
+
+  // Action bar: under the zone (and its banner), right-aligned with it; above
+  // it when there is no room below; inside it at the bottom otherwise.
+  function placeActionBar(zone, bar, area) {
+    const x = clampX(zone.x + zone.width - bar.width, bar.width, area);
+    const below = zone.y + zone.height + GAP;
+    if (below + bar.height <= area.y + area.height - MARGIN) return { x, y: below };
+    const above = zone.y - GAP - bar.height;
+    if (above >= area.y + MARGIN) return { x, y: above };
+    return { x, y: Math.min(zone.y + zone.height, area.y + area.height) - MARGIN - bar.height };
+  }
+
+  // Size badge: above the zone's top-left corner, or inside it.
+  function placeSizeBadge(zone, badge, area) {
+    const above = zone.y - 10 - badge.height;
+    if (above >= area.y + 4) return { x: clamp(zone.x, area.x + 4, area.x + area.width - 4 - badge.width), y: above };
+    return { x: Math.max(zone.x, area.x) + 8, y: Math.max(zone.y, area.y) + 8 };
+  }
+
+  // Options sheet: docked to the monitor edge away from the zone.
+  function placeSheet(zone, monitor, width) {
+    const w = Math.min(width, monitor.width - 2 * MARGIN);
+    const side = zone.x + zone.width / 2 > monitor.x + monitor.width / 2 ? 'left' : 'right';
+    const x = side === 'left' ? monitor.x + MARGIN : monitor.x + monitor.width - MARGIN - w;
+    return { x, y: monitor.y + MARGIN, width: w, height: monitor.height - 2 * MARGIN, side };
+  }
+
+  // The part of the monitor the sheet leaves free (for placing the bar).
+  function areaBesideSheet(monitor, sheet) {
+    if (sheet.side === 'left') {
+      const left = sheet.x + sheet.width + MARGIN;
+      return { ...monitor, x: left, width: monitor.x + monitor.width - left };
+    }
+    return { ...monitor, width: sheet.x - MARGIN - monitor.x };
+  }
+
+  // Hint bar: centred, 72 px above the bottom of the monitor.
+  function placeHintBar(monitor, bar) {
+    return { x: monitor.x + (monitor.width - bar.width) / 2, y: monitor.y + monitor.height - 72 - bar.height };
+  }
+
+  return {
+    monitorsToCss, monitorAt, primaryMonitor, fullMonitorSelection,
+    monitorForZone, placeActionBar, placeSizeBadge, placeSheet, areaBesideSheet, placeHintBar,
+  };
 });
