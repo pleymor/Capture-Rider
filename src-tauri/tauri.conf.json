@@ -32,7 +32,10 @@
     "windows": {
       "certificateThumbprint": null,
       "digestAlgorithm": "sha256",
-      "timestampUrl": ""
+      "timestampUrl": "",
+      "wix": {
+        "upgradeCode": "1dc4af90-4d16-540c-b843-3fcec5fa2703"
+      }
     }
   },
   "plugins": {

@@ -22,6 +22,8 @@ use arboard::{Clipboard, ImageData};
 
 mod autostart;
 mod desktop;
+#[cfg(test)]
+mod identity;
 
 use desktop::{MonitorCapture, MonitorRegion, Rect};
 
