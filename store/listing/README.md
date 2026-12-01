@@ -84,7 +84,8 @@ limit and image size, and with `--out` writes `payload.json`, `summary.json` and
    Other fields (properties, pricing, age ratings, Xbox images, listings in other languages)
    stay as they are;
 3. updates the submission, uploads the zip, commits, and polls until it reaches certification
-   (30 minutes at most; the Store carries on after that). A `CommitFailed` prints the Store's
+   (30 minutes at most: past the commit the Store carries on by itself; a commit still
+   pending at that point fails the step). A `CommitFailed` prints the Store's
    errors, and for the opaque `InvalidState` the known causes.
 
 The listing languages are lower case (`en-us`): the API rejects `en-US`.

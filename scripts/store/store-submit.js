@@ -105,8 +105,8 @@ const INVALID_STATE_HINTS = [
   'The product name in a listing title is not a name reserved for this app.',
 ];
 
-function loadModel(opts) {
-  const model = L.loadListings(REPO_ROOT);
+function loadModel(opts, repoRoot = REPO_ROOT) {
+  const model = L.loadListings(repoRoot);
   const checked = L.validate(model, { checkFiles: !opts.packageOnly });
   // Package only: the listings are not sent, so their problems must not block a release.
   const errors = opts.packageOnly ? [] : checked.errors;
@@ -115,7 +115,7 @@ function loadModel(opts) {
   const notesFile = path.join(model.listingRoot, 'certification-notes.txt');
   const notes = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, 'utf8').trim() : '';
   const certificationNotes = `${notes}\n\n${PIPELINE_MARKER}`.trim();
-  const packageLanguages = L.manifestLanguages(REPO_ROOT);
+  const packageLanguages = L.manifestLanguages(repoRoot);
   return { model, errors, warnings, whatsNew, certificationNotes, packageLanguages };
 }
 
@@ -160,8 +160,9 @@ async function dryRun(opts, log) {
   return errors.length ? 1 : 0;
 }
 
-async function submit(opts, { client, uploadZip, log, sleep }) {
-  const { model, errors, warnings, whatsNew, certificationNotes, packageLanguages } = loadModel(opts);
+// repoRoot: where store/listing, src/i18n and the manifest are read (tests use a copy).
+async function submit(opts, { client, uploadZip, log, sleep, repoRoot = REPO_ROOT }) {
+  const { model, errors, warnings, whatsNew, certificationNotes, packageLanguages } = loadModel(opts, repoRoot);
   for (const w of warnings) log(`WARNING ${w}`);
   if (errors.length) {
     for (const e of errors) log(`ERROR ${e}`);
@@ -246,6 +247,12 @@ async function pollStatus(client, id, { minutes, log, sleep, intervalMs = 30000 
       return 0;
     }
     if (Date.now() > deadline) {
+      // A commit that never left PendingCommit/CommitStarted reached nothing: fail so the
+      // release shows it (commits can hang there, msstore-cli issue #29). Past the commit,
+      // the Store carries on by itself.
+      if (st.status === 'PendingCommit' || st.status === 'CommitStarted') {
+        throw new Error(`submission ${id} is still ${st.status} after ${minutes} min: the commit did not go through. Check it in Partner Center (delete it there if it stays stuck), then rerun "Publish to Microsoft Store" with this tag.`);
+      }
       log(`Still ${st.status} after ${minutes} min; the submission continues on the Store side. Follow it in Partner Center.`);
       return 0;
     }

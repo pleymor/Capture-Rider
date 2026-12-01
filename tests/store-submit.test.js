@@ -77,7 +77,7 @@ function setup() {
   return { msix, notes };
 }
 
-async function run(client, extra = {}) {
+async function run(client, extra = {}, repoRoot = undefined) {
   const { msix, notes } = setup();
   const logs = [];
   const uploads = [];
@@ -87,6 +87,7 @@ async function run(client, extra = {}) {
     uploadZip: async (url, buf) => { uploads.push({ url, entries: listZip(buf).map((e) => e.name) }); },
     log: (s) => logs.push(s),
     sleep: async () => {},
+    repoRoot,
   }).then((code) => ({ code }), (error) => ({ error }));
   return { ...result, logs, uploads };
 }
@@ -182,25 +183,37 @@ test('submit: CommitFailed prints the errors and the InvalidState causes', async
 });
 
 test('submit: invalid listings never reach the Store', async () => {
-  const listing = path.join(__dirname, '..', 'store/listing/de-de/listing.json');
-  const saved = fs.readFileSync(listing);
-  try {
-    const bad = JSON.parse(saved);
-    bad.features = [...bad.features, 'x'.repeat(130)];
-    fs.writeFileSync(listing, JSON.stringify(bad));
-    const client = fakeClient();
-    const r = await run(client);
-    assert.match(r.error.message, /listing validation failed/);
-    assert.deepEqual(client.calls, []);
-  } finally {
-    fs.writeFileSync(listing, saved);
+  // A temporary copy of what the listing reads: tests never write repository files
+  // (node --test runs the test files in parallel).
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'repo-'));
+  const root = path.join(__dirname, '..');
+  for (const rel of ['store/listing', 'src/i18n/languages.json', 'src-tauri/AppxManifest.xml']) {
+    fs.cpSync(path.join(root, rel), path.join(repo, rel), { recursive: true });
   }
+  const listing = path.join(repo, 'store/listing/de-de/listing.json');
+  const bad = JSON.parse(fs.readFileSync(listing, 'utf8'));
+  bad.features = [...bad.features, 'x'.repeat(130)];
+  fs.writeFileSync(listing, JSON.stringify(bad));
+  const client = fakeClient();
+  const r = await run(client, {}, repo);
+  assert.match(r.error.message, /listing validation failed/);
+  assert.deepEqual(client.calls, []);
 });
 
-test('poll: gives up waiting without failing when the Store is slow', async () => {
-  const client = fakeClient({ statuses: ['CommitStarted'] });
+test('poll: past the commit, a slow Store is not a failure', async () => {
+  const client = fakeClient({ statuses: ['PreProcessing'] });
   const logs = [];
   const code = await S.pollStatus(client, 'NEW', { minutes: 0, log: (s) => logs.push(s), sleep: async () => {} });
   assert.equal(code, 0);
-  assert.match(logs.join('\n'), /Still CommitStarted/);
+  assert.match(logs.join('\n'), /Still PreProcessing/);
+});
+
+test('poll: a commit still pending at the deadline is a failure', async () => {
+  for (const status of ['PendingCommit', 'CommitStarted']) {
+    const client = fakeClient({ statuses: [status] });
+    await assert.rejects(
+      S.pollStatus(client, 'NEW', { minutes: 0, log: () => {}, sleep: async () => {} }),
+      new RegExp(`submission NEW is still ${status}`),
+    );
+  }
 });
