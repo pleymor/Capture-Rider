@@ -6,7 +6,8 @@ with the package, through the Microsoft Store submission API
 
 ```
 store/listing/
-  store.json                 media slots, fallback language, submission name prefix
+  store.json                 media slots, fallback language, submission name prefix,
+                             "Developed by" (developedBy, same in every language, 255 characters)
   certification-notes.txt    "Notes for certification", sent with every submission
   <lang>/listing.json        texts of one Store language (20: src/i18n/languages.json "store")
   <lang>/media/...           that language's own media (optional, see Fallback)
