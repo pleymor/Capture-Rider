@@ -182,7 +182,7 @@ test('merge: package replaced, listing texts and images replaced, other fields k
   const en = s.listings['en-us'].baseListing;
   assert.equal(en.title, 'Old', 'a package language keeps its title (it comes from the manifest)');
   assert.equal(s.listings['de-de'].baseListing.title, 'Capture Rider', 'a language outside the package gets the reserved name');
-  assert.match(en.description, /^Capture Rider \(formerly Smart PrtScr\)/);
+  assert.match(en.description, /^Capture Rider is a lightweight screenshot tool/);
   assert.equal(en.privacyPolicy, 'https://example.com/privacy', 'unmanaged fields kept');
   assert.equal(en.releaseNotes, w.default);
   assert.equal(en.images.find((i) => i.id === 'i1').fileStatus, 'PendingDelete');

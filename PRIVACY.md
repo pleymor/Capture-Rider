@@ -33,7 +33,7 @@ Capture Rider does not use any third-party services or APIs.
 ## Contact
 
 If you have questions about this privacy policy, please contact us at:
-- GitHub: https://github.com/pleymor/Smart-PrtScr
+- GitHub: https://github.com/pleymor/Capture-Rider
 
 ## Changes
 

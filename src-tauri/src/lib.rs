@@ -77,7 +77,7 @@ mod keyboard_hook {
 
         std::thread::spawn(|| {
             unsafe {
-                let class_name: Vec<u16> = "SmartPrtScrHotkey\0".encode_utf16().collect();
+                let class_name: Vec<u16> = "CaptureRiderHotkey\0".encode_utf16().collect();
                 let wc = WNDCLASSW {
                     lpfnWndProc: Some(wnd_proc),
                     lpszClassName: PCWSTR(class_name.as_ptr()),
@@ -1581,8 +1581,8 @@ async fn get_app_info(app: AppHandle) -> Result<AppInfo, String> {
 /// The only pages the About page may open in the browser.
 fn link_url(target: &str) -> Option<&'static str> {
     match target {
-        "privacy" => Some("https://github.com/pleymor/Smart-PrtScr/blob/main/PRIVACY.md"),
-        "source" => Some("https://github.com/pleymor/Smart-PrtScr"),
+        "privacy" => Some("https://github.com/pleymor/Capture-Rider/blob/main/PRIVACY.md"),
+        "source" => Some("https://github.com/pleymor/Capture-Rider"),
         _ => None,
     }
 }
@@ -2007,9 +2007,9 @@ mod tests {
     fn only_known_links_can_be_opened_from_the_about_page() {
         assert_eq!(
             link_url("privacy"),
-            Some("https://github.com/pleymor/Smart-PrtScr/blob/main/PRIVACY.md")
+            Some("https://github.com/pleymor/Capture-Rider/blob/main/PRIVACY.md")
         );
-        assert_eq!(link_url("source"), Some("https://github.com/pleymor/Smart-PrtScr"));
+        assert_eq!(link_url("source"), Some("https://github.com/pleymor/Capture-Rider"));
         assert_eq!(link_url("file:///C:/Windows/System32/cmd.exe"), None);
     }
 

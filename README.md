@@ -11,7 +11,7 @@ The quiet screenshot tool for Windows: it waits in the notification area, captur
 
 <a href="https://apps.microsoft.com/detail/9N6Q62L5FZQF"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="52"></a>
 
-[![Latest release](https://img.shields.io/github/v/release/pleymor/Smart-PrtScr?style=flat-square&label=Download&color=2f55d4)](https://github.com/pleymor/Smart-PrtScr/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/pleymor/Capture-Rider?style=flat-square&label=Download&color=2f55d4)](https://github.com/pleymor/Capture-Rider/releases/latest)
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-1e1823?style=flat-square)
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%20v2%20%2B%20Rust-1e1823?style=flat-square)](https://tauri.app)
 ![License: ISC](https://img.shields.io/badge/license-ISC-1e1823?style=flat-square)
@@ -87,7 +87,7 @@ One window with four pages: **Général**, **Enregistrement**, **Horodatage** an
 
 ### Installer or portable exe
 
-From the [latest GitHub release](https://github.com/pleymor/Smart-PrtScr/releases/latest):
+From the [latest GitHub release](https://github.com/pleymor/Capture-Rider/releases/latest):
 
 - `capture-rider-<version>-win-x64-setup.exe`: installer (starts the app once installed; over Smart PrtScr, it closes Smart PrtScr and removes its old install, keeping settings, saved folder and launch at startup)
 - `capture-rider-portable-<version>-win-x64.exe`: portable, place it anywhere and double-click it (needs the Microsoft Edge WebView2 runtime, preinstalled on Windows 11)
@@ -159,9 +159,8 @@ The app was called Smart PrtScr. Everything users see now says Capture Rider, bu
 - MSIX identity `Pleymor.smart-prtscr` and its publisher (the Store product), and the startup task id `SmartPrtScrStartup` (the user's launch-at-startup choice)
 - Tauri identifier `com.pleymor.smartprtscr`: settings in `%APPDATA%\com.pleymor.smartprtscr\settings.json`, single instance
 - MSI upgrade code, pinned in `tauri.conf.json` to the value derived from the old name
-- The `smart-prtscr` value under `HKCU\...\Run` (installer build) and the `smart-prtscr.theme` theme key
 
-The executable is now `capture-rider.exe`. On upgrade, the NSIS installer removes the old Smart PrtScr install (`src-tauri/windows/installer-hooks.nsh`), and the app points an existing launch-at-startup entry at the new executable when it starts.
+The executable is now `capture-rider.exe`. On upgrade, the NSIS installer removes the old Smart PrtScr install (`src-tauri/windows/installer-hooks.nsh`). When it starts, the app renames the old `smart-prtscr` launch-at-startup value under `HKCU\...\Run` (installer build) to `capture-rider`, pointing it at the new executable and keeping the user's Task Manager choice, and moves the stored theme from the `smart-prtscr.theme` key to `capture-rider.theme`.
 
 ## Requirements
 

@@ -11,8 +11,9 @@
 !define LEGACY_PRODUCTNAME "Smart PrtScr"
 !define LEGACY_EXE "smart-prtscr.exe"
 !define LEGACY_UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Smart PrtScr"
-; Must match RUN_VALUE_NAME in src-tauri/src/autostart.rs (unchanged by the rename).
-!define RUN_VALUE_NAME "smart-prtscr"
+; Must match RUN_VALUE_NAME and LEGACY_RUN_VALUE_NAME in src-tauri/src/autostart.rs.
+!define RUN_VALUE_NAME "capture-rider"
+!define LEGACY_RUN_VALUE_NAME "smart-prtscr"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 !define STARTUP_APPROVED_KEY "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 
@@ -51,13 +52,14 @@
   ${EndIf}
   DeleteRegKey SHCTX "Software\${MANUFACTURER}\${LEGACY_PRODUCTNAME}"
 
-  ; Launch at startup: if it was on, point it at the new executable now, so the
-  ; next logon starts Capture Rider even before it is opened once (the app
-  ; does the same at startup). The StartupApproved flag (Task Manager) is
-  ; keyed by the value name and stays as the user left it.
-  ReadRegStr $R0 HKCU "${RUN_KEY}" "${RUN_VALUE_NAME}"
+  ; Launch at startup: if it was on, point the pre-rename value at the new
+  ; executable now, so the next logon starts Capture Rider even before it is
+  ; opened once. The value keeps its old name here: the app renames it at
+  ; startup and moves its StartupApproved flag (the Task Manager choice, a
+  ; binary value NSIS cannot read) with it.
+  ReadRegStr $R0 HKCU "${RUN_KEY}" "${LEGACY_RUN_VALUE_NAME}"
   ${If} $R0 != ""
-    WriteRegStr HKCU "${RUN_KEY}" "${RUN_VALUE_NAME}" '"$INSTDIR\${MAINBINARYNAME}.exe" --autostart'
+    WriteRegStr HKCU "${RUN_KEY}" "${LEGACY_RUN_VALUE_NAME}" '"$INSTDIR\${MAINBINARYNAME}.exe" --autostart'
   ${EndIf}
 !macroend
 
@@ -67,5 +69,7 @@
   ${If} $UpdateMode <> 1
     DeleteRegValue HKCU "${RUN_KEY}" "${RUN_VALUE_NAME}"
     DeleteRegValue HKCU "${STARTUP_APPROVED_KEY}" "${RUN_VALUE_NAME}"
+    DeleteRegValue HKCU "${RUN_KEY}" "${LEGACY_RUN_VALUE_NAME}"
+    DeleteRegValue HKCU "${STARTUP_APPROVED_KEY}" "${LEGACY_RUN_VALUE_NAME}"
   ${EndIf}
 !macroend

@@ -46,7 +46,7 @@ const stub = ({ theme }) => {
     windowsPrtScrDisabled: true, clipboardCopyEnabled: true, confirmCapture: true, theme: 'auto',
     timestampOptions: { enabled: true, fontSize: 14, type: 'banner-dark', textColor: 'white', textAlign: 'right', position: 'bottom', bold: false, italic: false, underline: false },
   };
-  try { localStorage.setItem('smart-prtscr.theme', 'auto'); } catch (_) {}
+  try { localStorage.setItem('capture-rider.theme', 'auto'); } catch (_) {}
   const desk = `/__desk-${theme}.png`;
   const replies = {
     get_all_settings: settings,

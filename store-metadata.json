@@ -10,7 +10,7 @@
     "en-us": {
       "baseListing": {
         "title": "Capture Rider",
-        "description": "Capture Rider (formerly Smart PrtScr) is a lightweight screenshot tool for Windows with real-time timestamp preview.\n\nFeatures:\n- Selection rectangle with resize handles\n- Real-time timestamp preview before saving\n- Live options editing during selection\n- Multi-monitor support\n- Customizable timestamp: banner (dark/light) or overlay mode\n- Position, font size, color, alignment options\n- System tray integration\n- Auto-start with Windows\n- PNG or JPEG output\n- Custom save folder\n\nKeyboard shortcuts:\n- PrintScreen: Open selection with options\n- Win+Shift+PrintScreen: Full screen capture\n- Escape: Cancel",
+        "description": "Capture Rider is a lightweight screenshot tool for Windows with real-time timestamp preview.\n\nFeatures:\n- Selection rectangle with resize handles\n- Real-time timestamp preview before saving\n- Live options editing during selection\n- Multi-monitor support\n- Customizable timestamp: banner (dark/light) or overlay mode\n- Position, font size, color, alignment options\n- System tray integration\n- Auto-start with Windows\n- PNG or JPEG output\n- Custom save folder\n\nKeyboard shortcuts:\n- PrintScreen: Open selection with options\n- Win+Shift+PrintScreen: Full screen capture\n- Escape: Cancel",
         "shortDescription": "Screenshot tool with customizable timestamp overlay",
         "releaseNotes": "Version 2.0.1:\n- Improved clipboard copy performance\n- Bug fixes",
         "features": [
@@ -49,7 +49,7 @@
     "fr-fr": {
       "baseListing": {
         "title": "Capture Rider",
-        "description": "Capture Rider (anciennement Smart PrtScr) est un outil de capture d'écran léger pour Windows avec aperçu en temps réel du timestamp.\n\nFonctionnalités:\n- Rectangle de sélection avec poignées de redimensionnement\n- Aperçu en temps réel du timestamp avant sauvegarde\n- Modification des options en direct pendant la sélection\n- Support multi-écrans\n- Timestamp personnalisable: bannière (sombre/claire) ou superposition\n- Position, taille de police, couleur, alignement\n- Intégration dans la zone de notification\n- Démarrage automatique avec Windows\n- Export PNG ou JPEG\n- Dossier de sauvegarde personnalisé\n\nRaccourcis clavier:\n- Impr écran: Ouvrir la sélection avec options\n- Win+Maj+Impr écran: Capture plein écran\n- Échap: Annuler",
+        "description": "Capture Rider est un outil de capture d'écran léger pour Windows avec aperçu en temps réel du timestamp.\n\nFonctionnalités:\n- Rectangle de sélection avec poignées de redimensionnement\n- Aperçu en temps réel du timestamp avant sauvegarde\n- Modification des options en direct pendant la sélection\n- Support multi-écrans\n- Timestamp personnalisable: bannière (sombre/claire) ou superposition\n- Position, taille de police, couleur, alignement\n- Intégration dans la zone de notification\n- Démarrage automatique avec Windows\n- Export PNG ou JPEG\n- Dossier de sauvegarde personnalisé\n\nRaccourcis clavier:\n- Impr écran: Ouvrir la sélection avec options\n- Win+Maj+Impr écran: Capture plein écran\n- Échap: Annuler",
         "shortDescription": "Outil de capture d'écran avec timestamp personnalisable",
         "releaseNotes": "Version 2.0.1:\n- Amélioration des performances de copie dans le presse-papiers\n- Corrections de bugs",
         "features": [
