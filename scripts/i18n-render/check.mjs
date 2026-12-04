@@ -54,7 +54,7 @@ function stub({ i18n, kind, desk }) {
     windowsPrtScrDisabled: true, clipboardCopyEnabled: true, confirmCapture: true, theme: 'light',
     timestampOptions: { enabled: true, fontSize: 14, type: 'banner-dark', textColor: 'white', textAlign: 'right', position: 'bottom', bold: false, italic: false, underline: false },
   };
-  try { localStorage.setItem('smart-prtscr.theme', 'light'); } catch (_) {}
+  try { localStorage.setItem('capture-rider.theme', 'light'); } catch (_) {}
   const replies = {
     get_all_settings: settings, get_timestamp_options: settings.timestampOptions, get_save_path: settings.savePath,
     get_image_format: 'png', get_default_filename: '2026-12-01T10-24-03_capture', get_app_info: { version: '2.1.0', store: true },

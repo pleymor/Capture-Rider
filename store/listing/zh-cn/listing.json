@@ -2,7 +2,7 @@
   "title": "Capture Rider",
   "shortDescription": "按下 PrtScn，框选区域，搞定：截图自动保存、加上时间戳并复制。时间戳实时预览，支持多显示器，常驻通知区域。界面支持 20 种语言。",
   "description": [
-    "Capture Rider（原名 Smart PrtScr）是一款适用于 Windows 的轻量截图工具：按下 PrtScn，框选区域，截图即会保存、加上时间戳并复制到剪贴板。",
+    "Capture Rider 是一款适用于 Windows 的轻量截图工具：按下 PrtScn，框选区域，截图即会保存、加上时间戳并复制到剪贴板。",
     "",
     "在任意屏幕上框选区域：只有选区外部会变暗，选区保持真实色彩。徽标显示选区的像素尺寸，拖动控制柄即可调整。单击一下即可选择整个屏幕。",
     "",

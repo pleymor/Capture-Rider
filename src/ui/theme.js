@@ -12,8 +12,9 @@
     api.boot();
   }
 })(typeof self !== 'undefined' ? self : this, function () {
-  // Old name kept on purpose: the stored theme survives the rename.
-  const STORAGE_KEY = 'smart-prtscr.theme';
+  const STORAGE_KEY = 'capture-rider.theme';
+  // Key written before the rename: moved to STORAGE_KEY once, on first read.
+  const LEGACY_STORAGE_KEY = 'smart-prtscr.theme';
   const SETTINGS = ['auto', 'light', 'dark'];
   const QUERY = '(prefers-color-scheme: dark)';
 
@@ -29,7 +30,21 @@
 
   let state = null;
 
+  // Moves a theme stored under the pre-rename key to STORAGE_KEY, so the
+  // user's choice survives the rename. A value already under STORAGE_KEY wins.
+  function migrateLegacy(storage) {
+    if (!storage) return;
+    try {
+      const legacy = storage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy === null || legacy === undefined) return;
+      const current = storage.getItem(STORAGE_KEY);
+      if (current === null || current === undefined) storage.setItem(STORAGE_KEY, legacy);
+      storage.removeItem(LEGACY_STORAGE_KEY);
+    } catch (_) { /* the store stays the source of truth */ }
+  }
+
   function readCached(storage) {
+    migrateLegacy(storage);
     try {
       return normalizeSetting(storage && storage.getItem(STORAGE_KEY));
     } catch (_) {
@@ -72,5 +87,5 @@
     return state ? state.setting : 'auto';
   }
 
-  return { STORAGE_KEY, normalizeSetting, resolveTheme, boot, set, current };
+  return { STORAGE_KEY, LEGACY_STORAGE_KEY, migrateLegacy, normalizeSetting, resolveTheme, boot, set, current };
 });

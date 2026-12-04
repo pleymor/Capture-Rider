@@ -13,10 +13,12 @@
 /// Must match the `TaskId` of the `desktop:StartupTask` in `AppxManifest.xml`.
 pub const STARTUP_TASK_ID: &str = "SmartPrtScrStartup";
 
-/// Name of the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value
-/// (same name as the one previously written by tauri-plugin-autostart, so an
-/// old unquoted entry is overwritten).
-pub const RUN_VALUE_NAME: &str = "smart-prtscr";
+/// Name of the `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value.
+pub const RUN_VALUE_NAME: &str = "capture-rider";
+
+/// Run value name written before the rename (by Smart PrtScr and by
+/// tauri-plugin-autostart). Renamed to `RUN_VALUE_NAME` at startup.
+pub const LEGACY_RUN_VALUE_NAME: &str = "smart-prtscr";
 
 /// Argument passed when launched at logon.
 pub const STARTUP_ARG: &str = "--autostart";
@@ -94,6 +96,48 @@ pub fn migrated_run_command(
         Some(run_key_command(current_exe, &[STARTUP_ARG]))
     } else {
         None
+    }
+}
+
+/// What to do with the Run values at startup.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RunValueMigration {
+    /// Command to write under `RUN_VALUE_NAME`.
+    pub write: Option<String>,
+    /// Copy the `StartupApproved` flag (the Task Manager on/off choice) of the
+    /// legacy value to `RUN_VALUE_NAME`.
+    pub move_approved: bool,
+    /// Delete the legacy value and its `StartupApproved` flag.
+    pub delete_legacy: bool,
+}
+
+/// Plans the rename of the pre-rename Run value (`legacy`) to `RUN_VALUE_NAME`
+/// (`current`, if already there), and the repair of the command it holds
+/// (see `migrated_run_command`). Launch at startup stays on when it was on.
+pub fn plan_run_value_migration(
+    legacy: Option<&str>,
+    current: Option<&str>,
+    current_exe: &str,
+    exe_exists: impl Fn(&str) -> bool,
+) -> RunValueMigration {
+    let repaired = |cmd: &str| migrated_run_command(cmd, current_exe, exe_exists(run_command_exe(cmd)));
+    match (legacy, current) {
+        (Some(old), None) => RunValueMigration {
+            write: Some(repaired(old).unwrap_or_else(|| old.to_string())),
+            move_approved: true,
+            delete_legacy: true,
+        },
+        // Both present: the new value is the one the app maintains.
+        (Some(_), Some(cmd)) => RunValueMigration {
+            write: repaired(cmd),
+            move_approved: false,
+            delete_legacy: true,
+        },
+        (None, Some(cmd)) => RunValueMigration {
+            write: repaired(cmd),
+            ..Default::default()
+        },
+        (None, None) => RunValueMigration::default(),
     }
 }
 
@@ -215,34 +259,53 @@ mod imp {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
                 Err(e) => return Err(e.to_string()),
             }
+            // A pre-rename value would still start the app at logon.
+            let _ = run.delete_value(LEGACY_RUN_VALUE_NAME);
             if let Ok(approved) = hkcu.open_subkey_with_flags(APPROVED_KEY, KEY_SET_VALUE) {
                 let _ = approved.delete_value(RUN_VALUE_NAME);
+                let _ = approved.delete_value(LEGACY_RUN_VALUE_NAME);
             }
         }
         run_key_is_enabled()
     }
 
-    /// Points an existing Run value at this executable when it still starts
-    /// the pre-rename `smart-prtscr.exe` or a missing file. The value name is
-    /// unchanged, so the `StartupApproved` flag (enabled or disabled in Task
-    /// Manager) is kept as the user left it. Returns true when it rewrote it.
+    /// Renames the pre-rename Run value to `RUN_VALUE_NAME`, moving its
+    /// `StartupApproved` flag (enabled or disabled in Task Manager) with it,
+    /// and points the value at this executable when it still starts the
+    /// pre-rename `smart-prtscr.exe` or a missing file (see
+    /// `plan_run_value_migration`). Returns true when it changed anything.
     pub(crate) fn migrate_run_value_to(current_exe: &str) -> Result<bool, String> {
         let hkcu = RegKey::predef(HKEY_CURRENT_USER);
         let run = hkcu
             .open_subkey_with_flags(RUN_KEY, KEY_READ | KEY_SET_VALUE)
             .map_err(|e| e.to_string())?;
-        let Ok(stored) = run.get_value::<String, _>(RUN_VALUE_NAME) else {
-            return Ok(false);
-        };
-        let exists = std::path::Path::new(run_command_exe(&stored)).exists();
-        match migrated_run_command(&stored, current_exe, exists) {
-            Some(cmd) => {
-                run.set_value(RUN_VALUE_NAME, &cmd)
-                    .map_err(|e| e.to_string())?;
-                Ok(true)
-            }
-            None => Ok(false),
+        let legacy = run.get_value::<String, _>(LEGACY_RUN_VALUE_NAME).ok();
+        let current = run.get_value::<String, _>(RUN_VALUE_NAME).ok();
+        let plan = plan_run_value_migration(legacy.as_deref(), current.as_deref(), current_exe, |p| {
+            std::path::Path::new(p).exists()
+        });
+        // New value first: launch at startup is never lost halfway.
+        if let Some(cmd) = &plan.write {
+            run.set_value(RUN_VALUE_NAME, cmd).map_err(|e| e.to_string())?;
         }
+        if plan.delete_legacy {
+            if let Ok(approved) = hkcu.open_subkey_with_flags(APPROVED_KEY, KEY_READ | KEY_SET_VALUE) {
+                if plan.move_approved {
+                    if let Ok(flag) = approved.get_raw_value(LEGACY_RUN_VALUE_NAME) {
+                        approved
+                            .set_raw_value(RUN_VALUE_NAME, &flag)
+                            .map_err(|e| e.to_string())?;
+                    }
+                }
+                let _ = approved.delete_value(LEGACY_RUN_VALUE_NAME);
+            }
+            match run.delete_value(LEGACY_RUN_VALUE_NAME) {
+                Ok(()) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        Ok(plan != RunValueMigration::default())
     }
 
     /// Startup step for installer builds (the Store build uses its
@@ -385,6 +448,62 @@ mod tests {
         assert_eq!(migrated_run_command(&installed, dev, true), None);
     }
 
+    const OLD_CMD: &str = r#""C:\Users\u\AppData\Local\Smart PrtScr\smart-prtscr.exe" --autostart"#;
+
+    #[test]
+    fn legacy_run_value_is_renamed_and_keeps_launch_at_startup_on() {
+        let plan = plan_run_value_migration(Some(OLD_CMD), None, NEW_EXE, |_| false);
+        assert_eq!(
+            plan,
+            RunValueMigration {
+                write: Some(run_key_command(NEW_EXE, &[STARTUP_ARG])),
+                move_approved: true,
+                delete_legacy: true,
+            }
+        );
+        // A legacy value that already starts this executable (the NSIS hook
+        // rewrote it) is renamed as is.
+        let rewritten = run_key_command(NEW_EXE, &[STARTUP_ARG]);
+        let plan = plan_run_value_migration(Some(&rewritten), None, NEW_EXE, |_| true);
+        assert_eq!(plan.write, Some(rewritten));
+        assert!(plan.move_approved && plan.delete_legacy);
+    }
+
+    #[test]
+    fn legacy_run_value_is_dropped_when_the_new_one_exists() {
+        let current = run_key_command(NEW_EXE, &[STARTUP_ARG]);
+        let plan = plan_run_value_migration(Some(OLD_CMD), Some(&current), NEW_EXE, |_| true);
+        assert_eq!(
+            plan,
+            RunValueMigration { write: None, move_approved: false, delete_legacy: true }
+        );
+    }
+
+    #[test]
+    fn without_a_legacy_value_only_the_command_is_repaired() {
+        assert_eq!(
+            plan_run_value_migration(None, None, NEW_EXE, |_| true),
+            RunValueMigration::default(),
+            "launch at startup off: nothing is written"
+        );
+        let current = run_key_command(NEW_EXE, &[STARTUP_ARG]);
+        assert_eq!(
+            plan_run_value_migration(None, Some(&current), NEW_EXE, |_| true),
+            RunValueMigration::default()
+        );
+        let moved = r#""D:\Moved\Capture Rider\capture-rider.exe" --autostart"#;
+        assert_eq!(
+            plan_run_value_migration(None, Some(moved), NEW_EXE, |_| false).write,
+            Some(current)
+        );
+    }
+
+    #[test]
+    fn run_value_names() {
+        assert_eq!(RUN_VALUE_NAME, "capture-rider");
+        assert_eq!(LEGACY_RUN_VALUE_NAME, "smart-prtscr");
+    }
+
     #[test]
     fn startup_approved_flag_is_decoded() {
         assert!(startup_approved_is_enabled(&[
@@ -397,7 +516,7 @@ mod tests {
     }
 
     /// Real registry round-trip for the MSI/NSIS flavour. Writes then removes the
-    /// `smart-prtscr` value under HKCU\...\Run. Run explicitly:
+    /// `capture-rider` value under HKCU\...\Run. Run explicitly:
     /// `cargo test --lib -- --ignored run_key_roundtrip`
     #[cfg(target_os = "windows")]
     #[test]
@@ -430,7 +549,8 @@ mod tests {
     }
 
     /// Real registry migration of a pre-rename Run value, keeping a "disabled
-    /// in Task Manager" flag. Writes then removes the `smart-prtscr` values.
+    /// in Task Manager" flag. Writes then removes the `smart-prtscr` and
+    /// `capture-rider` values.
     /// Run explicitly: `cargo test --lib -- --ignored run_value_migration`
     #[cfg(target_os = "windows")]
     #[test]
@@ -442,41 +562,48 @@ mod tests {
         let run = hkcu
             .open_subkey_with_flags("Software\\Microsoft\\Windows\\CurrentVersion\\Run", KEY_ALL_ACCESS)
             .unwrap();
-        assert!(
-            run.get_value::<String, _>(RUN_VALUE_NAME).is_err(),
-            "precondition: no existing '{}' Run value",
-            RUN_VALUE_NAME
-        );
+        for name in [RUN_VALUE_NAME, LEGACY_RUN_VALUE_NAME] {
+            assert!(
+                run.get_value::<String, _>(name).is_err(),
+                "precondition: no existing '{}' Run value",
+                name
+            );
+        }
         let (approved, _) = hkcu
             .create_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run")
             .unwrap();
         let disabled = vec![0x03u8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
-        let old = r#""C:\Users\u\AppData\Local\Smart PrtScr\smart-prtscr.exe" --autostart"#;
-        run.set_value(RUN_VALUE_NAME, &old).unwrap();
+        run.set_value(LEGACY_RUN_VALUE_NAME, &OLD_CMD).unwrap();
         approved
             .set_raw_value(
-                RUN_VALUE_NAME,
+                LEGACY_RUN_VALUE_NAME,
                 &RegValue { vtype: winreg::enums::RegType::REG_BINARY, bytes: disabled.clone() },
             )
             .unwrap();
 
-        let exe = r"C:\Users\u\AppData\Local\Capture Rider\capture-rider.exe";
+        let exe = NEW_EXE;
         let migrated = imp::migrate_run_value_to(exe);
         let value: Result<String, _> = run.get_value(RUN_VALUE_NAME);
+        let legacy: Result<String, _> = run.get_value(LEGACY_RUN_VALUE_NAME);
         let flag = approved.get_raw_value(RUN_VALUE_NAME).map(|v| v.bytes);
+        let legacy_flag = approved.get_raw_value(LEGACY_RUN_VALUE_NAME);
         let again = imp::migrate_run_value_to(exe);
-        let _ = run.delete_value(RUN_VALUE_NAME);
-        let _ = approved.delete_value(RUN_VALUE_NAME);
+        for name in [RUN_VALUE_NAME, LEGACY_RUN_VALUE_NAME] {
+            let _ = run.delete_value(name);
+            let _ = approved.delete_value(name);
+        }
 
         assert!(migrated.unwrap());
         assert_eq!(value.unwrap(), run_key_command(exe, &[STARTUP_ARG]));
+        assert!(legacy.is_err(), "the legacy value is removed");
         assert_eq!(flag.unwrap(), disabled, "the Task Manager choice is kept");
+        assert!(legacy_flag.is_err(), "the legacy flag is removed");
         assert!(!again.unwrap(), "a migrated value is left alone");
     }
 
     #[test]
-    fn nsis_hooks_remove_the_legacy_install_and_migrate_the_same_run_value() {
+    fn nsis_hooks_remove_the_legacy_install_and_migrate_the_run_value() {
         let conf: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(
@@ -485,6 +612,10 @@ mod tests {
         );
         let hooks = include_str!("../windows/installer-hooks.nsh");
         assert!(hooks.contains(&format!(r#"!define RUN_VALUE_NAME "{}""#, RUN_VALUE_NAME)));
+        assert!(hooks.contains(&format!(
+            r#"!define LEGACY_RUN_VALUE_NAME "{}""#,
+            LEGACY_RUN_VALUE_NAME
+        )));
         assert!(hooks.contains(&format!(r#"!define LEGACY_EXE "{}""#, LEGACY_EXE_NAME)));
         assert!(hooks.contains(r#"--autostart'"#));
         assert_eq!(STARTUP_ARG, "--autostart");

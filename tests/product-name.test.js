@@ -37,12 +37,11 @@ test('backend windows, tray tooltip and tray menu use the new name', () => {
   for (const f of fs.readdirSync(path.join(root, 'src', 'i18n', 'locales'))) {
     assert.doesNotMatch(read('src', 'i18n', 'locales', f), OLD, f);
   }
-  // Only the internal hotkey window class keeps the old spelling, besides the
-  // GitHub links (the repository is not renamed; GitHub redirects if it is).
-  const strings = [...lib.matchAll(/"([^"\n]*)"/g)]
-    .map((m) => m[1])
-    .filter((s) => OLD.test(s) && !s.startsWith('https://github.com/pleymor/Smart-PrtScr'));
-  assert.deepEqual(strings, ['SmartPrtScrHotkey\\0']);
+  // No string literal keeps the old name: the hotkey window class and the
+  // About links (repository renamed to Capture-Rider) were renamed too.
+  const strings = [...lib.matchAll(/"([^"\n]*)"/g)].map((m) => m[1]).filter((s) => OLD.test(s));
+  assert.deepEqual(strings, []);
+  assert.match(lib, /"source" => Some\("https:\/\/github\.com\/pleymor\/Capture-Rider"\)/);
 });
 
 test('the Store listing uses the new name in both languages and keeps the old one findable', () => {
@@ -50,11 +49,13 @@ test('the Store listing uses the new name in both languages and keeps the old on
   for (const lang of ['en-us', 'fr-fr']) {
     const listing = meta.listings[lang].baseListing;
     assert.equal(listing.title, 'Capture Rider', lang);
-    assert.match(listing.description, /Smart PrtScr/, `${lang}: mention "formerly Smart PrtScr"`);
+    assert.doesNotMatch(listing.description, OLD, `${lang}: no "formerly Smart PrtScr"`);
     assert.ok(listing.keywords.includes('Smart PrtScr'), `${lang}: old name kept as a keyword`);
   }
 });
 
-test('the theme key in localStorage keeps its old name so the stored theme survives', () => {
-  assert.match(read('src', 'ui', 'theme.js'), /STORAGE_KEY = 'smart-prtscr\.theme'/);
+test('the theme key in localStorage has the new name, the old one is migrated', () => {
+  const theme = read('src', 'ui', 'theme.js');
+  assert.match(theme, /STORAGE_KEY = 'capture-rider\.theme'/);
+  assert.match(theme, /LEGACY_STORAGE_KEY = 'smart-prtscr\.theme'/);
 });
