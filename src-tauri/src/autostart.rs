@@ -120,7 +120,8 @@ pub fn plan_run_value_migration(
     current_exe: &str,
     exe_exists: impl Fn(&str) -> bool,
 ) -> RunValueMigration {
-    let repaired = |cmd: &str| migrated_run_command(cmd, current_exe, exe_exists(run_command_exe(cmd)));
+    let repaired =
+        |cmd: &str| migrated_run_command(cmd, current_exe, exe_exists(run_command_exe(cmd)));
     match (legacy, current) {
         (Some(old), None) => RunValueMigration {
             write: Some(repaired(old).unwrap_or_else(|| old.to_string())),
@@ -291,10 +292,14 @@ mod imp {
         if plan.delete_legacy {
             if let Ok(approved) = hkcu.open_subkey_with_flags(APPROVED_KEY, KEY_READ | KEY_SET_VALUE) {
                 if plan.move_approved {
-                    if let Ok(flag) = approved.get_raw_value(LEGACY_RUN_VALUE_NAME) {
-                        approved
+                    match approved.get_raw_value(LEGACY_RUN_VALUE_NAME) {
+                        Ok(flag) => approved
                             .set_raw_value(RUN_VALUE_NAME, &flag)
-                            .map_err(|e| e.to_string())?;
+                            .map_err(|e| e.to_string())?,
+                        // No flag: enabled. Drop any stale one under the new name.
+                        Err(_) => {
+                            let _ = approved.delete_value(RUN_VALUE_NAME);
+                        }
                     }
                 }
                 let _ = approved.delete_value(LEGACY_RUN_VALUE_NAME);
