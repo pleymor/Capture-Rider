@@ -20,6 +20,7 @@ const LIMITS = {
   caption: 200,
   trailerTitle: 255,
   screenshots: 10,
+  developedBy: 255,
 };
 
 // Image requirements (App screenshots, images, and trailers, Partner Center docs).
@@ -152,6 +153,8 @@ function validate(model, { checkFiles = true } = {}) {
   const warnings = [];
   const seenWarn = new Set();
   const len = (s) => [...(s ?? '')].length;
+  const developedBy = model.config.developedBy;
+  if (len(developedBy) > LIMITS.developedBy) errors.push(`store.json: developedBy is ${len(developedBy)} characters (max ${LIMITS.developedBy})`);
   for (const [lang, l] of Object.entries(model.listings)) {
     const e = (msg) => errors.push(`${lang}: ${msg}`);
     const all = [l.title, l.shortDescription, l.description, ...l.features, ...l.keywords, ...l.screenshotCaptions, l.trailer && l.trailer.title];
@@ -330,6 +333,8 @@ function mergeSubmission(current, model, opts = {}) {
       base.shortDescription = l.shortDescription;
       base.features = [...l.features];
       base.keywords = [...l.keywords];
+      // "Developed by": the same for every language; without it the current value is kept.
+      if (model.config.developedBy) base.devStudio = model.config.developedBy;
       const notes = whatsNew && (whatsNew.byLanguage[lang] ?? whatsNew.default);
       if (notes) base.releaseNotes = notes;
       const kept = (base.images || [])
@@ -373,6 +378,7 @@ function summarize(sub) {
     const b = l.baseListing || {};
     out.listings[lang] = {
       title: b.title,
+      devStudio: b.devStudio,
       description: `${[...(b.description || '')].length} chars`,
       shortDescription: `${[...(b.shortDescription || '')].length} chars`,
       releaseNotes: b.releaseNotes ? `${[...b.releaseNotes].length} chars: ${b.releaseNotes.split('\n')[0].slice(0, 80)}` : '(unchanged)',

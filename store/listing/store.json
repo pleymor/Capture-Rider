@@ -2,6 +2,7 @@
   "$comment": "Store listing as code. Languages come from src/i18n/languages.json (\"store\") and must match <Resource> in src-tauri/AppxManifest.xml. Media paths are relative to store/listing/<lang>/media/; a language without its own file uses the one of the fallback language. Read by scripts/store/store-submit.js.",
   "fallbackLanguage": "en-us",
   "friendlyNamePrefix": "capture-rider-ci",
+  "developedBy": "Pleymor",
   "media": {
     "screenshots": [
       "screenshots/01-zone-light.png",

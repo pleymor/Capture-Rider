@@ -217,6 +217,33 @@ test('merge: package replaced, listing texts and images replaced, other fields k
   assert.ok(names.includes('fr-fr/media/trailer/thumbnail.png'));
 });
 
+test('merge: "Developed by" is Pleymor in every language', () => {
+  const model = L.loadListings(ROOT);
+  assert.equal(model.config.developedBy, 'Pleymor');
+  const { submission: s } = L.mergeSubmission(CURRENT, model, {});
+  for (const lang of Object.keys(model.listings)) {
+    assert.equal(s.listings[lang].baseListing.devStudio, 'Pleymor', lang);
+  }
+  assert.equal(s.listings['it-it'].baseListing.devStudio, undefined, 'a language outside the listing is untouched');
+  assert.equal(L.summarize(s).listings['en-us'].devStudio, 'Pleymor');
+});
+
+test('merge: without developedBy the current "Developed by" is kept', () => {
+  const model = L.loadListings(ROOT);
+  const noDev = { ...model, config: { ...model.config, developedBy: undefined } };
+  const cur = structuredClone(CURRENT);
+  cur.listings['en-us'].baseListing.devStudio = 'Someone';
+  const { submission: s } = L.mergeSubmission(cur, noDev, {});
+  assert.equal(s.listings['en-us'].baseListing.devStudio, 'Someone');
+});
+
+test('limits: "Developed by" is at most 255 characters', () => {
+  const dir = tmpListing(okListing);
+  const file = path.join(dir, 'store/listing/store.json');
+  fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file, 'utf8')), developedBy: 'x'.repeat(256) }));
+  assert.ok(L.validate(L.loadListings(dir)).errors.some((e) => /developedBy is 256 characters \(max 255\)/.test(e)));
+});
+
 test('merge: no trailers without the advanced listing permission', () => {
   const model = L.loadListings(ROOT);
   const { submission: s, files } = L.mergeSubmission(CURRENT, model, { trailers: false });
