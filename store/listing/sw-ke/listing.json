@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "Bonyeza PrtScn, chora eneo, basi: picha yako ya skrini imehifadhiwa, ina muhuri wa wakati na imenakiliwa. Onyesho la moja kwa moja la muhuri wa wakati, skrini nyingi, hukaa kwenye eneo la arifa. Kiolesura katika lugha 20.",
+  "description": [
+    "Capture Rider (zamani Smart PrtScr) ni zana nyepesi ya kupiga picha za skrini kwenye Windows: bonyeza PrtScn, chora eneo, na picha yako inahifadhiwa, inawekwa muhuri wa wakati na kunakiliwa kwenye ubao klipu.",
+    "",
+    "Chora eneo kwenye skrini yoyote: sehemu ya nje pekee ndiyo hufifishwa, hivyo eneo hubaki na rangi zake halisi. Beji huonyesha ukubwa wake kwa pikseli, na vishikio hukuruhusu kulirekebisha. Mbofyo mmoja huchagua skrini nzima.",
+    "",
+    "Upau wa vitendo uko kando kabisa ya eneo: Hifadhi (Enter), Nakili (Ctrl+C) au Ghairi (Esc). Kidirisha cha Chaguo za kunasa huweka jina la faili, umbizo (PNG au JPEG), folda na muhuri wa wakati wa picha hii, pamoja na onyesho la moja kwa moja kwenye eneo.",
+    "",
+    "Muhuri wa wakati: tarehe na saa kwenye utepe (mweusi au mweupe) au juu ya picha, juu au chini, upande wa kushoto, katikati au kulia, kwa ukubwa na rangi unayochagua. Onyesho la awali linauonyesha mahali hasa utakapohifadhiwa.",
+    "",
+    "Baada ya kuhifadhi, arifa ndogo kwenye kona ya skrini inatoa Fungua na Onyesha kwenye folda. Inaweza kuzimwa.",
+    "",
+    "Skrini nyingi: uteuzi unajumuisha kila skrini iliyounganishwa, kwa mpangilio au kipimo chochote, na eneo moja linaweza kuenea kwenye skrini kadhaa.",
+    "",
+    "Capture Rider hukaa kimya kwenye eneo la arifa: bofya ikoni yake ili kunasa, bofya kulia kwa menyu. Inaweza kuanza pamoja na Windows na kujitengea kitufe cha PrtScn (Windows inahitaji kuanzishwa upya). Win+Shift+PrtScn pia hufanya kazi katika michezo ya skrini nzima.",
+    "",
+    "Kurasa za Mipangilio: Jumla, Kuhifadhi, Muhuri wa wakati na Kuhusu, pamoja na mandhari Angavu, Giza au Otomatiki (Otomatiki hufuata Windows).",
+    "",
+    "Faragha: hakuna akaunti, hakuna telemetria; picha zako hubaki kwenye PC yako.",
+    "",
+    "Kiolesura katika lugha 20, zikiwemo Kiswahili, Kiingereza, Kifaransa, Kihispania, Kijerumani, Kireno, Kichina, Kijapani na Kiarabu. Hufuata lugha ya onyesho ya Windows, au ile unayochagua katika Mipangilio."
+  ],
+  "features": [
+    "Chora eneo kwenye skrini yoyote: sehemu ya nje pekee hufifishwa",
+    "Beji ya ukubwa kwa pikseli na vishikio vya kurekebisha eneo",
+    "Upau wa vitendo kando ya eneo: Hifadhi (Enter), Nakili (Ctrl+C), Ghairi (Esc)",
+    "Chaguo kwa kila picha: jina la faili, PNG au JPEG, folda, muhuri wa wakati",
+    "Onyesho la papo hapo la muhuri wa wakati, jinsi hasa utakavyohifadhiwa",
+    "Muhuri wa wakati kwenye utepe (mweusi au mweupe) au juu ya picha: mahali, ukubwa, rangi, mpangilio",
+    "Inanakili kwenye ubao klipu kila unapohifadhi (inaweza kuzimwa)",
+    "Uthibitisho wenye Fungua na Onyesha kwenye folda",
+    "Skrini nyingi, ikiwemo eneo linalovuka skrini kadhaa",
+    "Ikoni ya eneo la arifa: bofya ili kunasa, bofya kulia kwa menyu",
+    "Anzisha pamoja na Windows (hiari)",
+    "Tengea Capture Rider kitufe cha PrtScn (hiari)",
+    "Win+Shift+PrtScn pia hufanya kazi katika michezo ya skrini nzima",
+    "Mandhari Angavu, Giza au Otomatiki",
+    "Hakuna akaunti, hakuna telemetria",
+    "Kiolesura katika lugha 20"
+  ],
+  "keywords": [
+    "picha ya skrini",
+    "screenshot",
+    "kunasa skrini",
+    "print screen",
+    "muhuri wa wakati",
+    "ubao klipu",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Chora. Umepatia. Nje pekee hufifia, beji huonyesha ukubwa, vishikio hurekebisha kwa usahihi.",
+    "Rekebisha papo hapo. Jina, umbizo, folda na muhuri wa wakati wa picha hii, ukiona matokeo moja kwa moja.",
+    "Muhuri wa wakati. Kesi imefungwa. Tarehe na saa kwenye utepe juu ya picha iliyohifadhiwa. Rangi zako, ukubwa wako.",
+    "Imehifadhiwa. Sasa je? Arifa ndogo kwenye kona: Fungua, au Onyesha kwenye folda.",
+    "Skrini mbili? Eneo moja. Nasa kwenye skrini yoyote, au ukivuka skrini kadhaa.",
+    "Hukaa kwenye eneo la arifa. Bofya ili kunasa, bofya kulia kwa menyu. Huanza pamoja na Windows ukipenda.",
+    "Angavu, Giza au Otomatiki. Mwonekano wa plamu na kobalti unaofuata Windows, au hisia zako."
+  ],
+  "trailerTitle": "Capture Rider kwa sekunde 30"
+}

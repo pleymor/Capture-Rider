@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "Nhấn PrtScn, vẽ một vùng, xong: ảnh chụp màn hình được lưu, đóng dấu thời gian và sao chép. Xem trước dấu thời gian trực tiếp, hỗ trợ nhiều màn hình, nằm gọn trong vùng thông báo. Giao diện 20 ngôn ngữ.",
+  "description": [
+    "Capture Rider (trước đây là Smart PrtScr) là công cụ chụp màn hình gọn nhẹ cho Windows: nhấn PrtScn, vẽ một vùng, và ảnh chụp được lưu, đóng dấu thời gian và sao chép vào bảng tạm.",
+    "",
+    "Vẽ một vùng trên bất kỳ màn hình nào: chỉ phần bên ngoài bị làm tối, nên vùng chụp giữ nguyên màu sắc thật. Một nhãn hiển thị kích thước theo pixel, và các tay cầm cho phép bạn điều chỉnh. Chỉ một cú bấm là chọn toàn bộ màn hình.",
+    "",
+    "Thanh thao tác nằm ngay cạnh vùng chụp: Lưu (Enter), Sao chép (Ctrl+C) hoặc Hủy (Esc). Bảng Tùy chọn chụp đặt tên tệp, định dạng (PNG hoặc JPEG), thư mục và dấu thời gian cho ảnh chụp này, kèm xem trước trực tiếp trên vùng chụp.",
+    "",
+    "Dấu thời gian: ngày giờ trên một dải (tối hoặc sáng) hoặc đè lên ảnh, ở trên cùng hoặc dưới cùng, căn trái, giữa hoặc phải, với cỡ chữ và màu bạn chọn. Bản xem trước hiển thị đúng vị trí sẽ được lưu.",
+    "",
+    "Sau khi lưu, một thông báo nhỏ ở góc màn hình đưa ra Mở và Hiện trong thư mục. Bạn có thể tắt thông báo này.",
+    "",
+    "Nhiều màn hình: vùng chọn bao phủ mọi màn hình đang kết nối, với bất kỳ cách sắp xếp hay tỷ lệ nào, và một vùng có thể trải qua nhiều màn hình.",
+    "",
+    "Capture Rider lặng lẽ nằm trong vùng thông báo: bấm vào biểu tượng để chụp, bấm chuột phải để mở menu. Ứng dụng có thể khởi động cùng Windows và dành riêng phím PrtScn cho mình (cần khởi động lại Windows). Win+Shift+PrtScn cũng hoạt động trong trò chơi toàn màn hình.",
+    "",
+    "Các trang cài đặt Chung, Lưu tệp, Dấu thời gian và Giới thiệu, với chủ đề sáng, tối hoặc tự động (theo Windows).",
+    "",
+    "Quyền riêng tư: không cần tài khoản, không thu thập dữ liệu từ xa; ảnh chụp của bạn ở lại trên PC của bạn.",
+    "",
+    "Giao diện có 20 ngôn ngữ, trong đó có tiếng Việt, tiếng Anh, tiếng Pháp, tiếng Tây Ban Nha, tiếng Đức, tiếng Bồ Đào Nha, tiếng Trung, tiếng Nhật và tiếng Ả Rập. Ứng dụng dùng ngôn ngữ hiển thị của Windows, hoặc ngôn ngữ bạn chọn trong Cài đặt."
+  ],
+  "features": [
+    "Vẽ vùng trên bất kỳ màn hình nào: chỉ phần bên ngoài bị làm tối",
+    "Nhãn kích thước theo pixel và tay cầm để điều chỉnh vùng",
+    "Thanh thao tác cạnh vùng: Lưu (Enter), Sao chép (Ctrl+C), Hủy (Esc)",
+    "Tùy chọn cho từng ảnh: tên tệp, PNG hoặc JPEG, thư mục, dấu thời gian",
+    "Xem trước dấu thời gian theo thời gian thực, đúng như khi lưu",
+    "Dấu thời gian trên dải (tối hoặc sáng) hoặc đè lên ảnh: vị trí, cỡ, màu, căn lề",
+    "Sao chép vào bảng tạm mỗi lần lưu (có thể tắt)",
+    "Thông báo xác nhận với Mở và Hiện trong thư mục",
+    "Nhiều màn hình, kể cả một vùng trải qua nhiều màn hình",
+    "Biểu tượng vùng thông báo: bấm để chụp, bấm chuột phải để mở menu",
+    "Khởi động cùng Windows (tùy chọn)",
+    "Dành riêng phím PrtScn cho Capture Rider (tùy chọn)",
+    "Win+Shift+PrtScn cũng hoạt động trong trò chơi toàn màn hình",
+    "Chủ đề sáng, tối hoặc tự động",
+    "Không cần tài khoản, không thu thập dữ liệu từ xa",
+    "Giao diện 20 ngôn ngữ"
+  ],
+  "keywords": [
+    "chụp màn hình",
+    "screenshot",
+    "dấu thời gian",
+    "print screen",
+    "nhiều màn hình",
+    "bảng tạm",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Vẽ là trúng. Chỉ phần bên ngoài tối đi, nhãn báo kích thước, tay cầm tinh chỉnh.",
+    "Chỉnh ngay tại chỗ. Tên, định dạng, thư mục và dấu thời gian cho ảnh này, xem trước trực tiếp.",
+    "Đóng dấu thời gian. Hết đường chối cãi. Ngày giờ trên một dải ngay trên ảnh đã lưu. Màu của bạn, cỡ của bạn.",
+    "Đã lưu. Tiếp theo? Một thông báo nhỏ ở góc: Mở ảnh, hoặc hiện trong thư mục.",
+    "Hai màn hình? Một vùng. Chụp trên bất kỳ màn hình nào, hoặc trải qua nhiều màn hình.",
+    "Nằm gọn trong vùng thông báo. Bấm để chụp, bấm chuột phải để mở menu. Khởi động cùng Windows nếu bạn muốn.",
+    "Sáng, tối hoặc tự động. Phong cách tím mận và xanh cobalt theo Windows, hoặc theo tâm trạng của bạn."
+  ],
+  "trailerTitle": "Capture Rider trong 30 giây"
+}

@@ -1,0 +1,4 @@
+Capture Rider is a screenshot tool that lives in the notification area (system tray). No account, sign-in or network access is needed.
+To test: launch the app (its settings window opens), then press PrtScn, or click the tray icon, and draw a zone with the mouse. Save with Enter or the Save button; Copy (Ctrl+C) copies to the clipboard; Esc cancels. Files are saved to Pictures\Screenshots by default.
+The optional "Reserve the PrtScn key for Capture Rider" setting changes the per-user Windows setting HKCU\Control Panel\Keyboard\PrintScreenKeyForSnippingEnabled, and takes effect after a Windows restart.
+The app runs at startup only if the user enables "Start with Windows" (StartupTask).

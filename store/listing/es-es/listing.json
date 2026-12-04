@@ -1,0 +1,62 @@
+{
+  "title": "Capture Rider",
+  "shortDescription": "Pulsa Impr Pant, dibuja una zona y listo: tu captura queda guardada, con marca de tiempo y copiada. Vista previa de la marca de tiempo en directo, multimonitor, en el área de notificación. Interfaz en 20 idiomas.",
+  "description": [
+    "Capture Rider (antes Smart PrtScr) es una herramienta ligera de capturas de pantalla para Windows: pulsa Impr Pant, dibuja una zona y tu captura se guarda con marca de tiempo y se copia al portapapeles.",
+    "",
+    "Dibuja una zona en cualquier pantalla: solo se oscurece el exterior, así la zona conserva sus colores reales. Una etiqueta muestra su tamaño en píxeles y unos tiradores permiten ajustarla. Un solo clic selecciona la pantalla completa.",
+    "",
+    "La barra de acciones aparece justo al lado de la zona: Guardar (Entrar), Copiar (Ctrl+C) o Cancelar (Esc). El panel Opciones de la captura define el nombre del archivo, el formato (PNG o JPEG), la carpeta y la marca de tiempo de esta captura, con vista previa en directo sobre la zona.",
+    "",
+    "Marca de tiempo: la fecha y la hora en una franja (oscura o clara) o sobre la imagen, arriba o abajo, alineadas a la izquierda, al centro o a la derecha, con el tamaño y el color que elijas. La vista previa la muestra exactamente donde se guardará.",
+    "",
+    "Después de guardar, una pequeña notificación en la esquina de la pantalla ofrece Abrir y Mostrar en la carpeta. Se puede desactivar.",
+    "",
+    "Multimonitor: la selección abarca todas las pantallas conectadas, con cualquier disposición o escala, y una zona puede extenderse por varias pantallas.",
+    "",
+    "Capture Rider espera discretamente en el área de notificación: haz clic en su icono para capturar y clic derecho para abrir el menú. Puede iniciarse con Windows y reservarse la tecla Impr Pant (es necesario reiniciar Windows). Win+Mayús+Impr Pant también funciona en juegos a pantalla completa.",
+    "",
+    "Páginas de configuración General, Guardado, Marca de tiempo y Acerca de, con tema Claro, Oscuro o Auto (sigue a Windows).",
+    "",
+    "Privacidad: sin cuenta y sin telemetría; tus capturas se quedan en tu PC.",
+    "",
+    "Interfaz en 20 idiomas, entre ellos español, inglés, francés, alemán, portugués, chino, japonés y árabe. Sigue el idioma de visualización de Windows, o el que elijas en Configuración."
+  ],
+  "features": [
+    "Dibuja una zona en cualquier pantalla: solo se oscurece el exterior",
+    "Etiqueta con el tamaño en píxeles y tiradores para ajustar la zona",
+    "Barra de acciones junto a la zona: Guardar (Entrar), Copiar (Ctrl+C), Cancelar (Esc)",
+    "Opciones por captura: nombre de archivo, PNG o JPEG, carpeta, marca de tiempo",
+    "Vista previa de la marca de tiempo en tiempo real, tal como se guardará",
+    "Marca de tiempo en franja (oscura o clara) o sobre la imagen: posición, tamaño, color, alineación",
+    "Copia al portapapeles en cada guardado (desactivable)",
+    "Confirmación con Abrir y Mostrar en la carpeta",
+    "Multimonitor, incluso con una zona que abarca varias pantallas",
+    "Icono del área de notificación: clic para capturar, clic derecho para el menú",
+    "Inicio con Windows (opcional)",
+    "Tecla Impr Pant reservada para Capture Rider (opcional)",
+    "Win+Mayús+Impr Pant también funciona en juegos a pantalla completa",
+    "Tema Claro, Oscuro o Auto",
+    "Sin cuenta, sin telemetría",
+    "Interfaz en 20 idiomas"
+  ],
+  "keywords": [
+    "captura de pantalla",
+    "recorte de pantalla",
+    "marca de tiempo",
+    "imprimir pantalla",
+    "multimonitor",
+    "portapapeles",
+    "Smart PrtScr"
+  ],
+  "screenshotCaptions": [
+    "Dibújala. Clavada. Solo se oscurece el exterior, una etiqueta indica el tamaño y los tiradores la afinan.",
+    "Ajústala al momento. Nombre, formato, carpeta y marca de tiempo de esta captura, con vista previa en directo.",
+    "Con fecha y hora. Caso cerrado. La fecha y la hora en una franja sobre la imagen guardada. Tus colores, tu tamaño.",
+    "Guardada. ¿Y ahora qué? Un pequeño aviso en la esquina: Abrir, o Mostrar en la carpeta.",
+    "¿Dos pantallas? Una zona. Captura en cualquier monitor, o a lo ancho de varios.",
+    "Vive en tu área de notificación. Clic para capturar, clic derecho para el menú. Se inicia con Windows si quieres.",
+    "Claro, oscuro o auto. Un look ciruela y cobalto que sigue a Windows, o a tu estado de ánimo."
+  ],
+  "trailerTitle": "Capture Rider en 30 segundos"
+}
