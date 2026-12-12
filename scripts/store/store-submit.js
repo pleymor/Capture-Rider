@@ -16,6 +16,8 @@
 //   --no-commit              stop after uploading (leaves a draft in Partner Center)
 //   --poll-minutes <n>       how long to poll after commit (default 30)
 //   --out <dir>              dry run: write payload.json, summary.json and upload.zip there
+//   --result <file>          write { submissionId, status, warnings, error } as JSON there,
+//                            success or not (read by scripts/store/store-summary.js in CI)
 //   --dry-run                build and validate offline; no network
 //
 // Environment (CI): MICROSOFT_STORE_TENANT_ID, MICROSOFT_STORE_CLIENT_ID,
@@ -61,6 +63,7 @@ function parseArgs(argv) {
         break;
       }
       case '--out': opts.out = val(); break;
+      case '--result': opts.result = val(); break;
       case '--help': case '-h': opts.help = true; break;
       default: throw new Error(`unknown option ${a}`);
     }
@@ -161,7 +164,9 @@ async function dryRun(opts, log) {
 }
 
 // repoRoot: where store/listing, src/i18n and the manifest are read (tests use a copy).
-async function submit(opts, { client, uploadZip, log, sleep, repoRoot = REPO_ROOT }) {
+// report: filled as the submission goes ({ submissionId, status, warnings }), so that a
+// failure can still say which submission failed and in which state.
+async function submit(opts, { client, uploadZip, log, sleep, repoRoot = REPO_ROOT, report = {} }) {
   const { model, errors, warnings, whatsNew, certificationNotes, packageLanguages } = loadModel(opts, repoRoot);
   for (const w of warnings) log(`WARNING ${w}`);
   if (errors.length) {
@@ -188,6 +193,8 @@ async function submit(opts, { client, uploadZip, log, sleep, repoRoot = REPO_ROO
   log('Creating a submission (a copy of the last published one)...');
   const created = await client.createSubmission();
   const id = created.id;
+  report.submissionId = id;
+  report.status = 'PendingCommit';
   log(`Submission ${id} created`);
   try {
     const { submission, files } = L.mergeSubmission(created, model, {
@@ -210,6 +217,7 @@ async function submit(opts, { client, uploadZip, log, sleep, repoRoot = REPO_ROO
   } catch (err) {
     // Our draft is useless half-filled: remove it so the next run starts clean.
     log(`Failed before commit, deleting draft ${id}`);
+    report.status = 'NotCommitted (draft deleted)';
     await client.deleteSubmission(id).catch((e) => log(`  could not delete draft ${id}: ${e.message}`));
     throw err;
   }
@@ -220,14 +228,19 @@ async function submit(opts, { client, uploadZip, log, sleep, repoRoot = REPO_ROO
   }
   log('Committing...');
   await client.commitSubmission(id);
-  return pollStatus(client, id, { minutes: opts.pollMinutes, log, sleep });
+  return pollStatus(client, id, { minutes: opts.pollMinutes, log, sleep, report });
 }
 
-async function pollStatus(client, id, { minutes, log, sleep, intervalMs = 30000 }) {
+// Only the submission status decides failure. statusDetails warnings (e.g.
+// SalesUnsupportedWarning, ListingOptOutWarning) are informational: the Store still
+// certifies and publishes the submission, so they are logged and reported, not fatal.
+async function pollStatus(client, id, { minutes, log, sleep, intervalMs = 30000, report = {} }) {
   const deadline = Date.now() + minutes * 60000;
   let last = '';
   for (;;) {
     const st = await client.getStatus(id);
+    report.status = st.status;
+    report.warnings = ((st.statusDetails && st.statusDetails.warnings) || []).map((w) => w.code);
     if (st.status !== last) {
       log(`Status: ${st.status}`);
       last = st.status;
@@ -293,11 +306,23 @@ async function main() {
     appId: env.STORE_APP_ID,
     log,
   });
+  const report = {};
   try {
-    return await submit(opts, { client, uploadZip, log, sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
+    return await submit(opts, { client, uploadZip, log, sleep: (ms) => new Promise((r) => setTimeout(r, ms)), report });
   } catch (e) {
-    console.error(`::error::${e.message}`);
+    report.error = e.message;
+    console.error(`::error title=Microsoft Store submission failed::${e.message}`);
     return 1;
+  } finally {
+    if (opts.result) writeResult(opts.result, report);
+  }
+}
+
+function writeResult(file, report) {
+  try {
+    fs.writeFileSync(file, JSON.stringify(report, null, 2));
+  } catch (e) {
+    console.error(`could not write ${file}: ${e.message}`);
   }
 }
 

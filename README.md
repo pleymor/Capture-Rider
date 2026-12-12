@@ -189,8 +189,11 @@ GitHub > **Actions** > **Bump & Release** > **Run workflow**, choose `patch`, `m
    through the submission API (`scripts/store/store-submit.js`): texts, screenshots with
    captions, logos, super hero art, trailers and certification notes from `store/listing/`
    (see [store/listing/README.md](store/listing/README.md)), "What's new" from the release
-   notes; it commits the submission and polls it until certification. This step is
-   non-blocking: if it fails the release stays published and the submission is retried below.
+   notes; it commits the submission and polls it until certification. If it fails, the
+   GitHub release stays published but the run ends red: the **Store summary** step writes the
+   submission id and status to the job summary (`scripts/store/store-summary.js`); retry with
+   Publish to Microsoft Store below. Store warnings (e.g. `SalesUnsupportedWarning`) are
+   logged, not fatal: only the submission status decides.
 
 Certification then follows in [Partner Center](https://partner.microsoft.com/dashboard); no
 Partner Center step is needed. Edit the listing in `store/listing/`, not in Partner Center: a

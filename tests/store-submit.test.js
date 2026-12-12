@@ -81,6 +81,7 @@ async function run(client, extra = {}, repoRoot = undefined) {
   const { msix, notes } = setup();
   const logs = [];
   const uploads = [];
+  const report = {};
   const opts = { ...S.parseArgs(['--msix', msix, '--tag', 'v2.0.5', '--release-notes', notes]), ...extra };
   const result = await S.submit(opts, {
     client,
@@ -88,8 +89,9 @@ async function run(client, extra = {}, repoRoot = undefined) {
     log: (s) => logs.push(s),
     sleep: async () => {},
     repoRoot,
+    report,
   }).then((code) => ({ code }), (error) => ({ error }));
-  return { ...result, logs, uploads };
+  return { ...result, logs, uploads, report };
 }
 
 test('submit: full path, in order, with listings, trailers and notes', async () => {
@@ -180,6 +182,28 @@ test('submit: CommitFailed prints the errors and the InvalidState causes', async
   const out = r.logs.join('\n');
   assert.match(out, /ERROR InvalidState: The submission has active validation errors/);
   assert.match(out, /Known causes/);
+  assert.deepEqual(r.report, { submissionId: 'NEW', status: 'CommitFailed', warnings: [] }, 'the report says which submission failed and how');
+});
+
+test('submit: Store warnings such as SalesUnsupportedWarning are reported, not fatal', async () => {
+  const client = fakeClient({ statuses: ['CommitStarted', { status: 'Certification', statusDetails: {
+    errors: [], warnings: [{ code: 'SalesUnsupportedWarning', details: 'The sale is not supported via API.' }], certificationReports: [],
+  } }] });
+  const r = await run(client);
+  assert.equal(r.code, 0);
+  assert.match(r.logs.join('\n'), /WARNING SalesUnsupportedWarning/);
+  assert.deepEqual(r.report, { submissionId: 'NEW', status: 'Certification', warnings: ['SalesUnsupportedWarning'] });
+});
+
+test('submit: a failure before commit reports the deleted draft', async () => {
+  const r = await run(fakeClient({ failUpdate: true }));
+  assert.ok(r.error);
+  assert.equal(r.report.submissionId, 'NEW');
+  assert.match(r.report.status, /NotCommitted/);
+});
+
+test('args: --result', () => {
+  assert.equal(S.parseArgs(['--result', 'store-result.json']).result, 'store-result.json');
 });
 
 test('submit: invalid listings never reach the Store', async () => {

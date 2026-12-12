@@ -110,6 +110,7 @@ jobs:
           git push origin ${{ steps.version.outputs.tag }}
 
       - name: Create GitHub Release
+        id: release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
@@ -147,11 +148,12 @@ jobs:
           gh release view "${{ steps.version.outputs.tag }}" --repo "${{ github.repository }}" \
             --json body --jq .body > release-notes.md
 
-      # Non-blocking, as below: the GitHub release is already out; a failed submission
-      # is retried with the "Publish to Microsoft Store" workflow.
+      # No continue-on-error on the Store steps: the GitHub release is already out and
+      # stays out, but a failed submission must turn the run red ("Store summary" below
+      # says so and how to retry). v2.0.4 failed in CommitFailed behind a green run.
       - name: Submit package and listing to Microsoft Store
+        id: store_listing
         if: steps.path.outputs.listing == 'true'
-        continue-on-error: true
         shell: bash
         env:
           MICROSOFT_STORE_TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
@@ -163,7 +165,7 @@ jobs:
           ARGS=(--msix "capture-rider-${{ steps.version.outputs.version }}-win-x64.msix"
                 --tag "${{ steps.version.outputs.tag }}" --release-notes release-notes.md)
           if [ "$REPLACE_PENDING" = "true" ]; then ARGS+=(--replace-pending); fi
-          node scripts/store/store-submit.js "${ARGS[@]}"
+          node scripts/store/store-submit.js "${ARGS[@]}" --result store-result.json
 
       - name: Install Microsoft Store Developer CLI
         if: steps.path.outputs.listing != 'true'
@@ -175,11 +177,9 @@ jobs:
           Expand-Archive msstore.zip -DestinationPath "$env:LOCALAPPDATA\msstore-cli"
           echo "$env:LOCALAPPDATA\msstore-cli" >> $env:GITHUB_PATH
 
-      # Non-blocking, as in PDF Rider: the GitHub release is already out; a failed
-      # submission is retried with the "Publish to Microsoft Store" workflow.
       - name: Submit package to Microsoft Store (package only)
+        id: store_package
         if: steps.path.outputs.listing != 'true'
-        continue-on-error: true
         shell: pwsh
         env:
           MICROSOFT_STORE_TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
@@ -189,3 +189,16 @@ jobs:
           STORE_SELLER_ID: ${{ vars.STORE_SELLER_ID }}
         run: |
           .\publish-store.ps1 -MsixPath "capture-rider-${{ steps.version.outputs.version }}-win-x64.msix"
+
+      # Runs whenever the GitHub release was created, even after a failed Store step, and
+      # fails when the submission did not succeed (or never ran): the run ends red with a
+      # job summary saying the GitHub release is out and the Store submission failed.
+      - name: Store summary
+        if: always() && steps.release.outcome == 'success'
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.path.outputs.listing == 'true' && steps.store_listing.outcome || steps.store_package.outcome }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+        run: |
+          node scripts/store/store-summary.js --tag "${{ steps.version.outputs.tag }}" \
+            --outcome "$OUTCOME" --result store-result.json --release-url "$RELEASE_URL"

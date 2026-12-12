@@ -116,6 +116,7 @@ jobs:
           node-version: '22'
 
       - name: Submit package and listing to Microsoft Store
+        id: store_listing
         if: steps.path.outputs.listing == 'true'
         shell: bash
         env:
@@ -128,7 +129,7 @@ jobs:
           ARGS=(--msix "capture-rider-${{ steps.version.outputs.version }}-win-x64.msix"
                 --tag "${{ steps.version.outputs.tag }}" --release-notes release-notes.md)
           if [ "$REPLACE_PENDING" = "true" ]; then ARGS+=(--replace-pending); fi
-          node scripts/store/store-submit.js "${ARGS[@]}"
+          node scripts/store/store-submit.js "${ARGS[@]}" --result store-result.json
 
       - name: Install Microsoft Store Developer CLI
         if: steps.path.outputs.listing != 'true'
@@ -141,6 +142,7 @@ jobs:
           echo "$env:LOCALAPPDATA\msstore-cli" >> $env:GITHUB_PATH
 
       - name: Submit package to Microsoft Store (package only)
+        id: store_package
         if: steps.path.outputs.listing != 'true'
         shell: pwsh
         env:
@@ -151,3 +153,15 @@ jobs:
           STORE_SELLER_ID: ${{ vars.STORE_SELLER_ID }}
         run: |
           .\publish-store.ps1 -MsixPath "capture-rider-${{ steps.version.outputs.version }}-win-x64.msix"
+
+      # Job summary with the submission id and status; fails when the submission did not
+      # succeed (or never ran), so the run is red even if a Store step is ever made
+      # non-blocking again.
+      - name: Store summary
+        if: always() && steps.version.outcome == 'success'
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.path.outputs.listing == 'true' && steps.store_listing.outcome || steps.store_package.outcome }}
+        run: |
+          node scripts/store/store-summary.js --tag "${{ steps.version.outputs.tag }}" \
+            --outcome "$OUTCOME" --result store-result.json
